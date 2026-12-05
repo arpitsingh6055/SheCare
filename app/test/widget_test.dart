@@ -1,5 +1,6 @@
 import 'package:avela/domain.dart';
 import 'package:avela/main.dart';
+import 'package:avela/ui/lock_page.dart';
 import 'package:avela/ui/scope.dart';
 import 'package:avela/ui/tokens.dart';
 import 'package:avela/vault.dart';
@@ -72,14 +73,72 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('lock page submits the PIN', (tester) async {
-    String? got;
-    await tester.pumpWidget(MaterialApp(
-      home: LockPage(busy: false, biometric: false, error: null, onUnlock: (pin, {bool biometric = false}) async => got = pin),
-    ));
-    await tester.enterText(find.byType(TextField), '135792');
-    await tester.tap(find.text('Unlock'));
+  Future<void> tapDigits(WidgetTester tester, String pin) async {
+    for (final d in pin.split('')) {
+      await tester.tap(find.bySemanticsLabel(d));
+      await tester.pump();
+    }
+  }
+
+  Widget lock({int? length, String? error, bool busy = false, required void Function(String) onPin}) => MaterialApp(
+    theme: buildTheme(Brightness.light),
+    home: LockPage(
+      busy: busy,
+      biometric: false,
+      error: error,
+      pinLength: length,
+      onUnlock: (pin, {bool biometric = false}) async => onPin(pin),
+    ),
+  );
+
+  testWidgets('lock page opens as soon as a 4-digit PIN is typed', (tester) async {
+    final got = <String>[];
+    await tester.pumpWidget(lock(length: 4, onPin: got.add));
+    expect(find.text('Enter your 4-digit PIN'), findsOneWidget);
+    await tapDigits(tester, '258');
+    expect(got, isEmpty);
+    await tapDigits(tester, '0');
+    expect(got, ['2580']);
+  });
+
+  testWidgets('delete removes the last digit before the PIN completes', (tester) async {
+    final got = <String>[];
+    await tester.pumpWidget(lock(length: 4, onPin: got.add));
+    await tapDigits(tester, '123');
+    await tester.tap(find.bySemanticsLabel('Delete'));
     await tester.pump();
-    expect(got, '135792');
+    await tapDigits(tester, '45');
+    expect(got, ['1245']);
+  });
+
+  testWidgets('PIN of unknown length uses an Enter key', (tester) async {
+    final got = <String>[];
+    await tester.pumpWidget(lock(onPin: got.add));
+    await tapDigits(tester, '135792');
+    expect(got, isEmpty);
+    await tester.tap(find.bySemanticsLabel('Enter'));
+    await tester.pump();
+    expect(got, ['135792']);
+  });
+
+  testWidgets('a wrong PIN clears the dots and shows the message', (tester) async {
+    final got = <String>[];
+    await tester.pumpWidget(lock(length: 4, onPin: got.add));
+    await tapDigits(tester, '1111');
+    await tester.pumpWidget(lock(length: 4, busy: true, onPin: got.add));
+    await tester.pumpWidget(lock(length: 4, error: 'Incorrect PIN.', onPin: got.add));
+    await tester.pumpAndSettle();
+    expect(find.text('Incorrect PIN.'), findsOneWidget);
+    expect(find.bySemanticsLabel('0 of 4 digits entered'), findsOneWidget);
+    await tapDigits(tester, '2222');
+    expect(got, ['1111', '2222']);
+  });
+
+  testWidgets('lock page fits at 2x text', (tester) async {
+    await tester.pumpWidget(MediaQuery(
+      data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+      child: lock(length: 6, onPin: (_) {}),
+    ));
+    expect(tester.takeException(), isNull);
   });
 }

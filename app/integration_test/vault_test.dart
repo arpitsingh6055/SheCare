@@ -107,8 +107,11 @@ void main() {
     await vault.lock();
     app.main();
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, '628195');
-    await tester.tap(find.text('Unlock'));
+    // The PIN length is known, so the app opens on the last digit.
+    for (final d in '628195'.split('')) {
+      await tester.tap(find.bySemanticsLabel(d));
+      await tester.pump();
+    }
     // Allow the real platform storage and Argon2 isolate to complete.
     for (var i = 0; i < 60 && find.text('Log your last period').evaluate().isEmpty; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -124,7 +127,7 @@ void main() {
     expect(find.text('PERIOD · DAY'), findsOneWidget);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pumpAndSettle();
-    expect(find.text('Unlock'), findsOneWidget);
+    expect(find.text('Avela is locked'), findsOneWidget);
     expect(find.text('End period'), findsNothing);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     // The period start the UI saved is persisted in the encrypted store.
@@ -149,8 +152,17 @@ void main() {
     expect(await vault.hasPin(), isTrue);
     await expectLater(vault.openWithoutPin(), throwsStateError);
     await vault.unlock('424242');
+    expect(await vault.pinLength(), 6);
+    // A 4-digit PIN is accepted and its length is recorded for auto-open.
+    await vault.setPin('2580');
+    await vault.lock();
+    expect(await vault.pinLength(), 4);
+    await expectLater(vault.unlock('258'), throwsStateError);
+    await vault.storage.delete(key: 'retryAfter');
+    await vault.unlock('2580');
     expect((await vault.logs()).single.flow, 'Light');
     await vault.removePin();
+    expect(await vault.pinLength(), isNull);
     await vault.lock();
     await vault.openWithoutPin();
     expect((await vault.logs()).single.periodStart, isTrue);

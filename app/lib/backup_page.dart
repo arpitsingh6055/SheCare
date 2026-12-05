@@ -189,7 +189,7 @@ class _BackupPageState extends State<BackupPage> {
                 obscureText: true,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
-                  labelText: 'New app PIN · 6–12 digits',
+                  labelText: 'New app PIN · 4–12 digits',
                 ),
               ),
               TextField(
@@ -204,11 +204,11 @@ class _BackupPageState extends State<BackupPage> {
                   ? null
                   : () => run(() async {
                       if (widget.recovery &&
-                          (!RegExp(r'^\d{6,12}$').hasMatch(pin.text) ||
+                          (!pinPattern.hasMatch(pin.text) ||
                               pin.text != pinAgain.text)) {
                         setState(
                           () => error =
-                              'Enter matching new PINs with 6–12 digits.',
+                              'Enter matching new PINs with 4–12 digits.',
                         );
                         return;
                       }

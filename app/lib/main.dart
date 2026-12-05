@@ -12,6 +12,7 @@ import 'reminders.dart';
 import 'reports.dart';
 import 'ui/calendar_view.dart';
 import 'ui/insights_view.dart';
+import 'ui/lock_page.dart';
 import 'ui/scope.dart';
 import 'ui/sheets.dart';
 import 'ui/today.dart';
@@ -38,6 +39,7 @@ class _AvelaState extends State<Avela> with WidgetsBindingObserver {
   final nav = GlobalKey<NavigatorState>();
   Phase phase = Phase.loading;
   bool busy = false, bio = false, authPrompt = false, foreground = true, hasPin = false;
+  int? pinLength;
   String? error;
   List<DailyLog> logs = [];
   Map<String, dynamic> settings = {};
@@ -54,6 +56,7 @@ class _AvelaState extends State<Avela> with WidgetsBindingObserver {
       final exists = await vault.exists();
       hasPin = exists && await vault.hasPin();
       bio = hasPin && await vault.hasBiometric();
+      pinLength = hasPin ? await vault.pinLength() : null;
       if (!exists) {
         phase = Phase.onboarding;
       } else if (!hasPin) {
@@ -198,6 +201,7 @@ class _AvelaState extends State<Avela> with WidgetsBindingObserver {
         ),
         Phase.locked => LockPage(
           busy: busy,
+          pinLength: pinLength,
           error: error,
           biometric: bio,
           onUnlock: unlock,
@@ -459,7 +463,7 @@ class _OnboardingState extends State<Onboarding> {
     title: 'Lock with a PIN?',
     body: 'Your records are encrypted either way. A PIN also stops someone using your unlocked phone from opening Avela.',
     children: [
-      _PinField(controller: pin, label: 'Choose a 6–12 digit PIN'),
+      _PinField(controller: pin, label: 'Choose a 4–12 digit PIN'),
       const SizedBox(height: Space.md),
       _PinField(controller: confirm, label: 'Enter it again'),
       const SizedBox(height: Space.md),
@@ -470,8 +474,8 @@ class _OnboardingState extends State<Onboarding> {
         onPressed: busy
             ? null
             : () {
-                if (pin.text.length < 6 || pin.text != confirm.text) {
-                  setState(() => error = 'Enter the same PIN twice, at least 6 digits.');
+                if (pin.text.length < 4 || pin.text != confirm.text) {
+                  setState(() => error = 'Enter the same PIN twice, at least 4 digits.');
                   return;
                 }
                 finish(pin.text);
@@ -526,7 +530,7 @@ class _PinDialogState extends State<_PinDialog> {
     content: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _PinField(controller: a, label: '6–12 digits', autofocus: true),
+        _PinField(controller: a, label: '4–12 digits', autofocus: true),
         const SizedBox(height: Space.md),
         _PinField(controller: b, label: 'Enter it again'),
         if (error != null) Padding(padding: const EdgeInsets.only(top: Space.sm), child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
@@ -536,8 +540,8 @@ class _PinDialogState extends State<_PinDialog> {
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
       FilledButton(
         onPressed: () {
-          if (a.text.length < 6 || a.text != b.text) {
-            setState(() => error = 'Enter the same PIN twice, at least 6 digits.');
+          if (a.text.length < 4 || a.text != b.text) {
+            setState(() => error = 'Enter the same PIN twice, at least 4 digits.');
             return;
           }
           Navigator.pop(context, a.text);
@@ -545,88 +549,6 @@ class _PinDialogState extends State<_PinDialog> {
         child: const Text('Save'),
       ),
     ],
-  );
-}
-
-class LockPage extends StatefulWidget {
-  final VoidCallback? onRecover;
-  final bool busy, biometric;
-  final String? error;
-  final Future<void> Function(String, {bool biometric}) onUnlock;
-  const LockPage({super.key, this.onRecover, required this.busy, required this.biometric, required this.error, required this.onUnlock});
-  @override
-  State<LockPage> createState() => _LockPageState();
-}
-
-class _LockPageState extends State<LockPage> {
-  final pin = TextEditingController();
-  final focus = FocusNode();
-  @override
-  void dispose() {
-    pin.dispose();
-    focus.dispose();
-    super.dispose();
-  }
-
-  @override
-  void didUpdateWidget(LockPage old) {
-    super.didUpdateWidget(old);
-    // After a wrong PIN, put the cursor back so the next try is one step.
-    if (widget.error != null && !widget.busy && old.busy) focus.requestFocus();
-  }
-
-  void submit() {
-    final v = pin.text;
-    pin.clear();
-    widget.onUnlock(v, biometric: false);
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.all(Space.xl),
-            children: [
-              Icon(Icons.lock_outline, size: 32, color: context.tone.period),
-              const SizedBox(height: Space.lg),
-              Text('Avela is locked', style: context.type.headlineLarge, textAlign: TextAlign.center),
-              const SizedBox(height: Space.xl),
-              TextField(
-                controller: pin,
-                focusNode: focus,
-                autofocus: !widget.biometric,
-                obscureText: true,
-                enableSuggestions: false,
-                autocorrect: false,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => submit(),
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(12)],
-                decoration: const InputDecoration(labelText: 'PIN'),
-              ),
-              if (widget.error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: Space.md),
-                  child: Text(widget.error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                ),
-              const SizedBox(height: Space.lg),
-              FilledButton(onPressed: widget.busy ? null : submit, child: Text(widget.busy ? 'Unlocking…' : 'Unlock')),
-              if (widget.biometric)
-                TextButton.icon(
-                  onPressed: widget.busy ? null : () => widget.onUnlock('', biometric: true),
-                  icon: const Icon(Icons.fingerprint),
-                  label: const Text('Use fingerprint or face'),
-                ),
-              TextButton(onPressed: widget.onRecover, child: const Text('Forgot PIN? Restore from a backup')),
-            ],
-          ),
-        ),
-      ),
-    ),
   );
 }
 

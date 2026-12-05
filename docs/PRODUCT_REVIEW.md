@@ -47,6 +47,7 @@ Baseline screenshots are in `screenshots/before/`, and the redesigned app is in 
 | Fix a wrong date | Edit individual days | Calendar or History, then Edit period (start and end are checked for overlap) |
 | Daily check-in | Long form | One sheet of tap chips: bleeding, body, mood, energy, note. The advanced form is still available. |
 | Leave a cycle out of estimates | Not possible | History menu, then Exclude. It stays visible with its reason. |
+| Unlock | Type a 6–12 digit PIN in a text field, then tap Unlock | Optional 4–12 digit PIN on a number pad. Opens the moment the last digit is typed. |
 
 ### Accessibility
 

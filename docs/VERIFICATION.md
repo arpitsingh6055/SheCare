@@ -8,8 +8,8 @@ Device: Android 10 (API 29) emulator. All data is synthetic.
 | Check | Result | How |
 |---|---|---|
 | Static analysis | Pass, no issues | `flutter analyze` |
-| Unit and widget tests | **70 passing** | `flutter test`. Covers the cycle engine (28), period actions (11), reminders (5), modes and health prompts (5), backup, prediction invariants, health, and widgets (empty state, between periods, on period, 2× text with dark theme on all tabs, lock page) |
-| On-device integration tests | **2 passing** | `flutter test integration_test/vault_test.dart -d emulator-5554`: encrypted persistence, wrong PIN, relock, delete, the UI flow to log a period, and turning the app lock off and on without data loss |
+| Unit and widget tests | **74 passing** | `flutter test`. Covers the cycle engine (28), period actions (11), reminders (5), modes and health prompts (5), backup, prediction invariants, health, and widgets: empty state, between periods, on period, 2× text with dark theme on all tabs, and the lock pad (opens on the 4th digit, delete, Enter key for older PINs, wrong PIN clears, 2× text) |
+| On-device integration tests | **2 passing** | `flutter test integration_test/vault_test.dart -d emulator-5554`: encrypted persistence, wrong PIN, unlocking by tapping the pad (no button), relock, delete, the UI flow to log a period, turning the app lock off and on without data loss, and 4-digit PIN set and unlock |
 | Upgrade from the old version | Pass | Baseline APK installed, PIN vault created, heavy first day with cramps logged, new APK installed over it. The same PIN unlocks, and Today shows period day 1 with "Heavy flow · Cramps" kept. |
 | Onboarding to estimate | Pass | 4 synthetic starts (Aug 26, Sep 24, Oct 23, Nov 20) and a 5-day length give cycle day 16, "Next period in about 14 days, Dec 17 – Dec 21, based on your last 3 cycles", average cycle 29, average period 5 |
 | Fertile window | Pass | Nov 28 – Dec 7, with ovulation estimated Dec 5. This matches the spec: earliest − 19 to latest − 14. |
@@ -17,6 +17,7 @@ Device: Android 10 (API 29) emulator. All data is synthetic.
 | Reminder delivery | Pass | Daily reminder fired at 09:00 with the neutral text "A gentle reminder / Tap to open." and was rescheduled for the next day (`dumpsys alarm`) |
 | Release APK permissions | Pass | USE_BIOMETRIC, POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED only. **No INTERNET.** allowBackup=false. |
 | Health data in logs | None found | logcat grep after the walkthrough |
+| New lock screen | Pass | 4-digit PIN set in onboarding. Leaving the app locks it. A wrong PIN (1234) clears the dots and shows "Wrong PIN". Typing 2580 opens Today straight away with no button (d01–d03). |
 | Clock restored | Yes | The emulator clock was moved for testing, then reset to the real time |
 
 ### Bugs found by running the app and fixed
@@ -42,7 +43,7 @@ All screenshots use synthetic data.
 | Log hub | b09_loghub | removed. Actions live on Today and Calendar. |
 | Settings | b10_settings | c15_settings, c16_settings2 |
 | Period journey | n/a (no end) | c11_start_sheet, c12_due_now, c13_on_period, c14_end_sheet |
-| Lock | b01 (mandatory) | c17_lock_on, c18_locked (optional) |
+| Lock | b01 (mandatory) | c17_lock_on, d01_lock_pad, d02_typing, d03_wrong (optional, number pad, opens on the last digit) |
 | Notification | n/a | c19_notification (neutral) |
 | Upgrade | upgrade_1_old_version_checkin | upgrade_2_same_data_new_version |
 

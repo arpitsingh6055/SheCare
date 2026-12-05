@@ -36,7 +36,7 @@ independent security audit.** Get those before release.
 |---|---|---|
 | Encryption at rest | SQLCipher with a random key | Integration test checks the DB header isn't `SQLite format 3`. A manual scan of app storage found no plaintext tags. |
 | Key management | Keystore-backed `flutter_secure_storage`. The PIN path uses Argon2id and AES-GCM. Failed attempts are rate-limited. | `vault.dart`. Integration tests cover wrong PIN, relock, and turning the lock off and on. |
-| Optional app lock | Turned off during onboarding by default. When on, the app locks whenever it leaves the foreground. | Device walkthrough (c17, c18) and integration test |
+| Optional app lock | Off by default in onboarding. When on, the app locks whenever it leaves the foreground. A 4–12 digit PIN on a number pad. The app opens as soon as the last digit is typed (the PIN length is kept in Keystore-backed storage). Wrong tries clear the dots, and from the third wrong try there is a growing wait (5 s up to 5 min). | Device walkthrough (d01–d03, c17), widget tests, integration test |
 | Upgrade safety | An existing PIN vault from the old version opens unchanged | Installed the baseline APK, created a PIN vault with data, installed the new APK over it, unlocked, and the data was intact (upgrade_1/2 screenshots) |
 | No network | No INTERNET permission. No analytics, ads or crash SDKs in dependencies. | `aapt dump permissions` on the release APK lists only USE_BIOMETRIC, POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED. pubspec has no network SDKs. |
 | OS backup excluded | `allowBackup=false`, `fullBackupContent=false`, extraction rules | Manifest dump of the release APK |
@@ -52,7 +52,7 @@ independent security audit.** Get those before release.
 | # | Risk | Severity | Notes and mitigation |
 |---|---|---|---|
 | R1 | With the app lock off, anyone who can use the unlocked phone can open the app | Medium | This is the user's choice, and onboarding and Settings explain it. Encryption still protects against file extraction. |
-| R2 | A 6-digit PIN can be brute-forced offline **if** someone extracts the wrapped key, which needs a rooted or compromised device | Medium | Argon2id slows this down. Could add a Keystore-bound pepper or require longer PINs. |
+| R2 | **4-digit PINs are allowed, at the owner's request.** That is 10,000 combinations. On the phone the retry wait makes guessing slow. If someone extracts the wrapped key (needs a rooted or compromised device), Argon2id at about 0.5–1 s per guess means all 4-digit PINs could be tried in a few hours offline. Storing the PIN length tells an attacker how many digits to try. | Medium | Encourage 6+ digits in the PIN dialog. Add a Keystore-bound, non-exportable pepper so offline guessing needs the device's secure hardware. |
 | R3 | `reminder.xml` stores reminder **dates** in plaintext (titles are neutral) | Low–Medium | Upcoming dates could hint at the cycle to someone with file access. Could encrypt the file, or store only the next alarm. |
 | R4 | The notification header still shows the app name "Avela" | Low | Android always shows the app label. The neutral alias changes it to "Notes". |
 | R5 | Unencrypted export | By design | Shown only after an explanation. The user picks the fields and the destination. |

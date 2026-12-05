@@ -26,6 +26,10 @@ Future<List<int>> derivePin(Map<String, String> input) async =>
         ))
         .extractBytes();
 
+/// App PINs are 4 to 12 digits. Four is allowed for convenience; the
+/// Argon2id key derivation and the retry delay are what slow down guessing.
+final pinPattern = RegExp(r'^\d{4,12}$');
+
 class Vault {
   final storage = const FlutterSecureStorage(
     aOptions: AndroidOptions(
@@ -96,8 +100,9 @@ class Vault {
   /// Turns the app lock on, or changes the PIN. The space must be open.
   Future<void> setPin(String pin) async {
     if (_key == null) throw StateError('Unlock first');
-    if (!RegExp(r'^\d{6,12}$').hasMatch(pin)) throw ArgumentError('Use 6–12 digits');
+    if (!pinPattern.hasMatch(pin)) throw ArgumentError('Use 4–12 digits');
     await storage.write(key: 'envelope', value: jsonEncode(await _wrap(pin, _key!, _dbName)));
+    await storage.write(key: 'pinLength', value: '${pin.length}');
     await storage.delete(key: 'deviceKey');
     await storage.delete(key: 'attempts');
     await storage.delete(key: 'retryAfter');
@@ -108,13 +113,19 @@ class Vault {
     if (_key == null) throw StateError('Unlock first');
     await storage.write(key: 'deviceKey', value: jsonEncode({'key': _key, 'database': _dbName}));
     await storage.delete(key: 'envelope');
+    await storage.delete(key: 'pinLength');
     if (await hasBiometric()) await enableBiometric(false);
   }
+
+  /// Length of the app PIN, so the lock screen can open as soon as that many
+  /// digits are typed. Null for a PIN set before this was recorded; it is
+  /// filled in on the next successful unlock.
+  Future<int?> pinLength() async => int.tryParse(await storage.read(key: 'pinLength') ?? '');
   Future<void> create(String pin) async {
     final generation = _generation;
     if (await exists()) throw StateError('Vault already exists');
-    if (!RegExp(r'^\d{6,12}$').hasMatch(pin)) {
-      throw ArgumentError('Use 6–12 digits');
+    if (!pinPattern.hasMatch(pin)) {
+      throw ArgumentError('Use 4–12 digits');
     }
     final salt = base64Encode(randomBytes(16));
     final key = base64Encode(randomBytes(32));
@@ -130,6 +141,7 @@ class Vault {
         'box': base64Encode(box.concatenation()),
       }),
     );
+    await storage.write(key: 'pinLength', value: '${pin.length}');
     await _open(key);
     if (generation != _generation) {
       await lock();
@@ -142,7 +154,7 @@ class Vault {
     final until =
         int.tryParse(await storage.read(key: 'retryAfter') ?? '0') ?? 0;
     if (DateTime.now().millisecondsSinceEpoch < until) {
-      throw StateError('Please wait before trying again');
+      throw StateError('Too many tries. Wait a few seconds, then try again.');
     }
     final envelope = jsonDecode(
       (await storage.read(key: 'envelope'))!,
@@ -175,7 +187,7 @@ class Vault {
         );
       }
       throw StateError(
-        'Incorrect PIN. Repeated attempts require a short wait.',
+        attempts >= 3 ? 'Wrong PIN. Wait a few seconds, then try again.' : 'Wrong PIN. Try again.',
       );
     }
     if (generation != _generation) throw StateError('App locked. Try again.');
@@ -186,6 +198,7 @@ class Vault {
     }
     await storage.delete(key: 'attempts');
     await storage.delete(key: 'retryAfter');
+    await storage.write(key: 'pinLength', value: '${pin.length}');
   }
 
   Future<void> _open(String key) async {
@@ -318,7 +331,7 @@ class Vault {
 
   Future<void> recover(Map<String, dynamic> payload, String pin) async {
     BackupCodec.validate(payload);
-    if (!RegExp(r'^\d{6,12}$').hasMatch(pin)) {
+    if (!pinPattern.hasMatch(pin)) {
       throw ArgumentError('Invalid PIN');
     }
     final generation = _generation;
@@ -385,6 +398,7 @@ class Vault {
     await storage.delete(key: 'bioEnabled');
     await storage.delete(key: 'attempts');
     await storage.delete(key: 'retryAfter');
+    await storage.write(key: 'pinLength', value: '${pin.length}');
     await deleteDatabase('$folder/$oldName');
     if (generation != _generation) await lock();
   }
