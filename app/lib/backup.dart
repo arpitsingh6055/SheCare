@@ -7,6 +7,8 @@ import 'domain.dart';
 
 class BackupCodec {
   static const maxBytes = 20 * 1024 * 1024;
+  // Keeps the original name on purpose: changing it would make existing
+  // backups unreadable.
   static const aad = 'Avela encrypted backup v1';
   static Future<Uint8List> encode(
     Map<String, dynamic> payload,

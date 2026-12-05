@@ -183,7 +183,7 @@ class _AvelaState extends State<Avela> with WidgetsBindingObserver {
     return MaterialApp(
       navigatorKey: nav,
       debugShowCheckedModeBanner: false,
-      title: 'Avela',
+      title: 'SheCare',
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: switch (settings['theme']) {
@@ -345,12 +345,12 @@ class _OnboardingState extends State<Onboarding> {
     );
     return frame(
       context,
-      title: 'Avela',
+      title: 'SheCare',
       body: 'A calm, private place to keep track of your cycle.',
       children: [
         point(Icons.phone_android, 'Stays on this phone', 'Your records are encrypted on this device. No account, no cloud, no ads or tracking.'),
         point(Icons.event_note_outlined, 'Estimates, not certainty', 'Period and fertile-day dates are calendar estimates. They improve as you log.'),
-        point(Icons.health_and_safety_outlined, 'Not for contraception', 'Avela can\'t confirm ovulation, prevent pregnancy or diagnose anything.'),
+        point(Icons.health_and_safety_outlined, 'Not for contraception', 'SheCare can\'t confirm ovulation, prevent pregnancy or diagnose anything.'),
       ],
       actions: [
         FilledButton(onPressed: () => setState(() => step = 1), child: const Text('I understand, let\'s start')),
@@ -461,7 +461,7 @@ class _OnboardingState extends State<Onboarding> {
   Widget lockStep(BuildContext context) => frame(
     context,
     title: 'Lock with a PIN?',
-    body: 'Your records are encrypted either way. A PIN also stops someone using your unlocked phone from opening Avela.',
+    body: 'Your records are encrypted either way. A PIN also stops someone using your unlocked phone from opening SheCare.',
     children: [
       _PinField(controller: pin, label: 'Choose a 4–12 digit PIN'),
       const SizedBox(height: Space.md),
@@ -738,7 +738,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   context: context,
                   builder: (c) => AlertDialog(
                     title: const Text('Turn off app lock?'),
-                    content: const Text('Anyone using your unlocked phone could open Avela. Your records stay encrypted on the device.'),
+                    content: const Text('Anyone using your unlocked phone could open SheCare. Your records stay encrypted on the device.'),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Keep lock')),
                       TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Turn off')),
@@ -831,7 +831,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ListTile(
             leading: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
             title: Text('Delete all data', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            subtitle: const Text('Removes everything stored by Avela on this phone'),
+            subtitle: const Text('Removes everything stored by SheCare on this phone'),
             onTap: () async {
               final yes = await showDialog<bool>(
                 context: context,
@@ -875,7 +875,7 @@ class _SettingsPageState extends State<SettingsPage> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.xl),
             child: Text(
-              'Avela keeps everything on this phone. It has no account, no internet permission in release builds, no analytics and no ads.\n\n'
+              'SheCare keeps everything on this phone. It has no account, no internet permission in release builds, no analytics and no ads.\n\n'
               'Period, ovulation and fertile-window dates are calendar estimates for information only. They can\'t confirm ovulation, aren\'t a method of contraception and aren\'t a medical diagnosis or treatment. Talk to a doctor about anything that worries you.',
               style: context.type.bodySmall,
             ),

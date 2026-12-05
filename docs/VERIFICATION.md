@@ -31,7 +31,7 @@ Device: Android 10 (API 29) emulator. All data is synthetic.
 
 ## G. Before and after screenshots
 
-All screenshots use synthetic data.
+All screenshots use synthetic data. Most were taken before the app was renamed from Avela to SheCare, so they still show the old name. `after/e01_welcome_shecare.png` shows the renamed welcome screen. Only the name differs.
 
 | Screen | Before (`screenshots/before/`) | After (`screenshots/after/`) |
 |---|---|---|
@@ -64,7 +64,7 @@ Should do:
 8. Carry the new settings keys through backup restore (R10).
 9. Show estimate accuracy to the user on the device (see the metrics section in PRODUCT_REVIEW).
 10. TalkBack walkthrough with real screen-reader users.
-11. Decide the app name: Avela or SheCare.
+11. Decide the app name: SheCare or SheCare.
 12. iOS build (none exists). It would need iCloud backup exclusion for 5.1.3.
 13. Localisation. All copy is English.
 

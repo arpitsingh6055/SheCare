@@ -44,7 +44,7 @@ class Vault {
       enforceBiometrics: true,
       requireBiometricsPerOperation: true,
       biometricType: AndroidBiometricType.strongBiometricOnly,
-      biometricPromptTitle: 'Unlock Avela',
+      biometricPromptTitle: 'Unlock SheCare',
     ),
   );
   Database? _db;

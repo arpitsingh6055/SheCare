@@ -4,7 +4,7 @@ Status: implemented in `app/lib/cycle_engine.dart` and tested in
 `app/test/cycle_engine_test.dart` with 28 synthetic-history tests. **Clinician review of the
 assumptions and wording has not happened yet.** It should happen before release.
 
-Avela gives calendar-method estimates to help people plan. They are informational only.
+SheCare gives calendar-method estimates to help people plan. They are informational only.
 They cannot detect or confirm ovulation, are not contraception, and are not a diagnosis.
 The app says this wherever an estimate appears: the estimate tag, the "How estimates work"
 sheet, the fertile-window note and the onboarding notice.

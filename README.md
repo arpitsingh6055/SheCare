@@ -1,4 +1,6 @@
-# Avela
+# SheCare
+
+SheCare was developed under the working name Avela. The Android package id `app.avela.avela`, the internal storage names and the backup format are unchanged on purpose, so existing installs and backups keep working.
 
 Private, local-first Android period tracker built with Flutter. Target: Android 10 or later.
 

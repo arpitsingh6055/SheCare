@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="Avela"
+        android:label="SheCare"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -37,7 +37,7 @@
               android:resource="@style/NormalTheme"
               />
         </activity>
-        <activity-alias android:name=".AvelaLauncher" android:enabled="true" android:exported="true" android:targetActivity=".MainActivity" android:label="Avela" android:icon="@drawable/avela_icon">
+        <activity-alias android:name=".AvelaLauncher" android:enabled="true" android:exported="true" android:targetActivity=".MainActivity" android:label="SheCare" android:icon="@drawable/avela_icon">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity-alias>
         <activity-alias android:name=".PrivateNotes" android:enabled="false" android:exported="true" android:targetActivity=".MainActivity" android:label="Notes" android:icon="@drawable/notes_icon">

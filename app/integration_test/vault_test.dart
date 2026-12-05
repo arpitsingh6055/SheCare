@@ -68,7 +68,7 @@ void main() {
     await vault.unlock('628195');
     expect((await vault.logs()).single.tags, ['Tired', 'Personal 🌷']);
     final report = await makePdf(
-      'Avela · doctor summary',
+      'SheCare · doctor summary',
       reportText(
         [
           for (var i = 1; i <= 20; i++)
@@ -127,7 +127,7 @@ void main() {
     expect(find.text('PERIOD · DAY'), findsOneWidget);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pumpAndSettle();
-    expect(find.text('Avela is locked'), findsOneWidget);
+    expect(find.text('SheCare is locked'), findsOneWidget);
     expect(find.text('End period'), findsNothing);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     // The period start the UI saved is persisted in the encrypted store.

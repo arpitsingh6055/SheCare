@@ -147,7 +147,7 @@ class _BackupPageState extends State<BackupPage> {
           const Divider(),
         ],
         const Text(
-          'To restore, choose an encrypted backup. The system picker will lock Avela. Unlock and return here to continue.',
+          'To restore, choose an encrypted backup. The system picker will lock SheCare. Unlock and return here to continue.',
         ),
         OutlinedButton(
           onPressed: busy

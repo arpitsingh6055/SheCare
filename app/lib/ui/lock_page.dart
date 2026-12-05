@@ -116,7 +116,7 @@ class _LockPageState extends State<LockPage> with SingleTickerProviderStateMixin
                         children: [
                           Icon(Icons.lock_outline, size: 28, color: t.period),
                           const SizedBox(height: Space.md),
-                          Text('Avela is locked', style: context.type.headlineMedium, textAlign: TextAlign.center),
+                          Text('SheCare is locked', style: context.type.headlineMedium, textAlign: TextAlign.center),
                           const SizedBox(height: Space.xl),
                           AnimatedBuilder(
                             animation: shake,

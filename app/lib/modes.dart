@@ -301,7 +301,7 @@ class _ModesPageState extends State<ModesPage> {
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const Text(
-                'Ovulation is the release of an egg. Its timing varies. A calendar cannot confirm it. A sustained temperature rise can be consistent with possible ovulation after the event, but illness, sleep and measurement timing can change readings. Mucus observations and ovulation tests are clues, not proof.\n\nThere are no “safe days” in Avela. Do not use estimates to prevent pregnancy. You can hide fertility estimates in Settings.',
+                'Ovulation is the release of an egg. Its timing varies. A calendar cannot confirm it. A sustained temperature rise can be consistent with possible ovulation after the event, but illness, sleep and measurement timing can change readings. Mucus observations and ovulation tests are clues, not proof.\n\nThere are no “safe days” in SheCare. Do not use estimates to prevent pregnancy. You can hide fertility estimates in Settings.',
               ),
               const SizedBox(height: 16),
               const Text(

@@ -252,7 +252,7 @@ class _ReportsPageState extends State<ReportsPage> {
               '${dateKey(range.start)} to ${dateKey(range.end)}',
             );
       final result = await makePdf(
-        widget.snapshot ? 'A note for you' : 'Avela · doctor summary',
+        widget.snapshot ? 'A note for you' : 'SheCare · doctor summary',
         text,
       );
       accessiblePreview = text.join('\n\n');
@@ -350,7 +350,7 @@ class _ReportsPageState extends State<ReportsPage> {
           ),
         if (pdf != null) ...[
           const Text(
-            'This export is readable outside Avela. Recipients can save or forward it; you cannot revoke their copy. Check the preview for unsupported characters.',
+            'This export is readable outside SheCare. Recipients can save or forward it; you cannot revoke their copy. Check the preview for unsupported characters.',
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
