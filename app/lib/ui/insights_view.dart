@@ -47,11 +47,11 @@ class InsightsView extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: _Stat(label: 'Average cycle', value: avgCycle == null ? '—' : '${avgCycle.round()} days',
+                Expanded(child: _Stat(label: 'Average cycle', value: avgCycle == null ? '—' : _days(avgCycle.round()),
                     note: used.isEmpty ? 'Needs 2 period starts' : 'From ${used.length} cycle${used.length == 1 ? '' : 's'}')),
                 const SizedBox(width: Space.md),
-                Expanded(child: _Stat(label: 'Average period', value: avgPeriod == null ? '—' : '${avgPeriod.round()} days',
-                    note: avgPeriod == null ? 'Needs an end date' : 'From ${s.periods.where((p) => !p.ongoing).length} period${s.periods.where((p) => !p.ongoing).length == 1 ? '' : 's'}')),
+                Expanded(child: _Stat(label: 'Average period', value: avgPeriod == null ? '—' : _days(avgPeriod.round()),
+                    note: avgPeriod == null ? 'Log when a period ends' : 'From ${s.periods.where((p) => p.lengthKnown).length} period${s.periods.where((p) => p.lengthKnown).length == 1 ? '' : 's'}')),
               ],
             ),
           ),
@@ -114,6 +114,8 @@ class InsightsView extends StatelessWidget {
     );
   }
 }
+
+String _days(int n) => n == 1 ? '1 day' : '$n days';
 
 class _Stat extends StatelessWidget {
   final String label, value, note;
@@ -192,7 +194,7 @@ class _PeriodRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
-    final len = period.ongoing ? null : period.end!.difference(period.start).inDays + 1;
+    final len = period.lengthKnown ? period.end!.difference(period.start).inDays + 1 : null;
     return ListTile(
       title: Text(
         '${shortDate(period.start)}${cycle == null ? '' : ' · ${cycle!.length}-day cycle'}',

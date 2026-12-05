@@ -173,7 +173,7 @@ class _FertileNote extends StatelessWidget {
         children: [
           Icon(Icons.spa_outlined, color: context.tone.fertile, size: 20),
           const SizedBox(width: Space.md),
-          Expanded(child: Text('Estimated fertile window. A calendar estimate, not confirmed ovulation.', style: context.type.bodyMedium)),
+          Expanded(child: Text('Today is in your estimated fertile window. Calendar estimate only, not confirmed ovulation.', style: context.type.bodyMedium)),
         ],
       ),
     ),

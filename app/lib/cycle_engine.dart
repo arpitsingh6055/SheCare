@@ -42,6 +42,10 @@ class Period {
   final bool endInferred;
   const Period(this.start, this.end, {this.endInferred = false});
   bool get ongoing => end == null;
+
+  /// False when the end was inferred but no bleeding after the first day was
+  /// logged, so the real length is unknown.
+  bool get lengthKnown => end != null && !(endInferred && end == start);
   int lengthOn(DateTime today) =>
       (end ?? day(today)).difference(start).inDays + 1;
   bool contains(DateTime d) {
@@ -179,7 +183,7 @@ class CycleState {
 
   /// Average length of periods whose end is known, excluding the ongoing one.
   double? get averagePeriod {
-    final done = periods.where((p) => !p.ongoing).toList();
+    final done = periods.where((p) => p.lengthKnown).toList();
     if (done.isEmpty) return null;
     return done.map((p) => p.end!.difference(p.start).inDays + 1).reduce((a, b) => a + b) /
         done.length;

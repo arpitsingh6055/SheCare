@@ -168,12 +168,24 @@ class _AvelaState extends State<Avela> with WidgetsBindingObserver {
     await vault.set('fertility', r.fertility);
     await vault.set('screenshots', true);
     var current = <DailyLog>[];
+    final today = day(DateTime.now());
     for (final start in r.starts..sort()) {
       final change = startPeriod(current, start, 'Medium', DateTime.now());
       for (final l in change.save) {
         await vault.save(l);
       }
       current = await vault.logs();
+      // With a typical length, record the end so the calendar and averages
+      // show whole periods. The latest one stays open if it may still be going.
+      if (r.periodDays != null) {
+        final end = start.add(Duration(days: r.periodDays! - 1));
+        if (end.isBefore(today)) {
+          for (final l in endPeriod(current, end, DateTime.now()).save) {
+            await vault.save(l);
+          }
+          current = await vault.logs();
+        }
+      }
     }
     await refresh();
     await applyScreenPrivacy();
@@ -238,7 +250,10 @@ class OnboardingResult {
   final List<DateTime> starts;
   final bool fertility;
   final String? pin;
-  OnboardingResult(this.starts, this.fertility, this.pin);
+
+  /// Typical period length the user chose, or null for "not sure".
+  final int? periodDays;
+  OnboardingResult(this.starts, this.fertility, this.pin, this.periodDays);
 }
 
 /// Four short steps. Only the first (understanding what the app is) is
@@ -255,6 +270,7 @@ class _OnboardingState extends State<Onboarding> {
   int step = 0;
   final starts = <DateTime>[];
   bool fertility = true, busy = false;
+  int? periodDays = 5;
   final pin = TextEditingController(), confirm = TextEditingController();
   String? error;
 
@@ -271,7 +287,7 @@ class _OnboardingState extends State<Onboarding> {
       error = null;
     });
     try {
-      await widget.onDone(OnboardingResult(starts, fertility, chosenPin));
+      await widget.onDone(OnboardingResult(starts, fertility, chosenPin, periodDays));
     } catch (_) {
       if (mounted) setState(() => error = 'Couldn\'t set up secure storage on this phone. Nothing was saved.');
     } finally {
@@ -407,6 +423,16 @@ class _OnboardingState extends State<Onboarding> {
                 setState(() => starts.add(x));
               },
             ),
+          fieldLabel(context, 'How long does a period usually last?'),
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.sm,
+            children: [
+              for (final n in [3, 4, 5, 6, 7])
+                ChoiceChip(label: Text('$n days'), selected: periodDays == n, onSelected: (_) => setState(() => periodDays = n)),
+              ChoiceChip(label: const Text('Not sure'), selected: periodDays == null, onSelected: (_) => setState(() => periodDays = null)),
+            ],
+          ),
         ],
       ],
       actions: [
@@ -488,6 +514,53 @@ class _PinField extends StatelessWidget {
   );
 }
 
+/// Asks for a new PIN twice. Owns its controllers so they outlive the
+/// dialog's closing animation.
+class _PinDialog extends StatefulWidget {
+  final String title;
+  const _PinDialog({required this.title});
+  @override
+  State<_PinDialog> createState() => _PinDialogState();
+}
+
+class _PinDialogState extends State<_PinDialog> {
+  final a = TextEditingController(), b = TextEditingController();
+  String? error;
+  @override
+  void dispose() {
+    a.dispose();
+    b.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _PinField(controller: a, label: '6–12 digits', autofocus: true),
+        const SizedBox(height: Space.md),
+        _PinField(controller: b, label: 'Enter it again'),
+        if (error != null) Padding(padding: const EdgeInsets.only(top: Space.sm), child: Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+      ],
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      FilledButton(
+        onPressed: () {
+          if (a.text.length < 6 || a.text != b.text) {
+            setState(() => error = 'Enter the same PIN twice, at least 6 digits.');
+            return;
+          }
+          Navigator.pop(context, a.text);
+        },
+        child: const Text('Save'),
+      ),
+    ],
+  );
+}
+
 class LockPage extends StatefulWidget {
   final VoidCallback? onRecover;
   final bool busy, biometric;
@@ -500,10 +573,19 @@ class LockPage extends StatefulWidget {
 
 class _LockPageState extends State<LockPage> {
   final pin = TextEditingController();
+  final focus = FocusNode();
   @override
   void dispose() {
     pin.dispose();
+    focus.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(LockPage old) {
+    super.didUpdateWidget(old);
+    // After a wrong PIN, put the cursor back so the next try is one step.
+    if (widget.error != null && !widget.busy && old.busy) focus.requestFocus();
   }
 
   void submit() {
@@ -528,6 +610,7 @@ class _LockPageState extends State<LockPage> {
               const SizedBox(height: Space.xl),
               TextField(
                 controller: pin,
+                focusNode: focus,
                 autofocus: !widget.biometric,
                 obscureText: true,
                 enableSuggestions: false,
@@ -702,35 +785,7 @@ class _SettingsPageState extends State<SettingsPage> {
     if (s['reminder'] == true) await scope.setSetting('reminder', false); // migrated
   }
 
-  Future<String?> askPin(String title) async {
-    final a = TextEditingController(), b = TextEditingController();
-    final result = await showDialog<String>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _PinField(controller: a, label: '6–12 digits', autofocus: true),
-            const SizedBox(height: Space.md),
-            _PinField(controller: b, label: 'Enter it again'),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () {
-              if (a.text.length >= 6 && a.text == b.text) Navigator.pop(c, a.text);
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    a.dispose();
-    b.dispose();
-    return result;
-  }
+  Future<String?> askPin(String title) => showDialog<String>(context: context, builder: (_) => _PinDialog(title: title));
 
   @override
   Widget build(BuildContext context) {

@@ -110,31 +110,51 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '628195');
     await tester.tap(find.text('Unlock'));
     // Allow the real platform storage and Argon2 isolate to complete.
-    for (var i = 0; i < 60 && find.text('Log today').evaluate().isEmpty; i++) {
+    for (var i = 0; i < 60 && find.text('Log your last period').evaluate().isEmpty; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
       await tester.pump();
     }
-    expect(find.text('Log today'), findsOneWidget);
+    expect(find.text('Log your last period'), findsOneWidget);
+    await tester.tap(find.text('Log your last period'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Log'));
+    await tester.tap(find.text('Heavy'));
+    await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Log today'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Medium'));
-    await tester.pump();
-    await tester.scrollUntilVisible(
-      find.text('Save check-in'),
-      250,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Save check-in'));
-    await tester.pumpAndSettle();
-    expect(find.text('Log today'), findsOneWidget);
+    expect(find.text('End period'), findsOneWidget);
+    expect(find.text('PERIOD · DAY'), findsOneWidget);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pumpAndSettle();
     expect(find.text('Unlock'), findsOneWidget);
-    expect(find.text('Log today'), findsNothing);
+    expect(find.text('End period'), findsNothing);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    // The period start the UI saved is persisted in the encrypted store.
+    await vault.unlock('628195');
+    expect((await vault.logs()).single.periodStart, isTrue);
+    await vault.lock();
+  });
+
+  testWidgets('app lock can be turned off and on without losing data', (tester) async {
+    final vault = Vault();
+    await vault.storage.deleteAll();
+    await deleteDatabase('${await getDatabasesPath()}/avela.db');
+    await vault.createWithoutPin();
+    expect(await vault.hasPin(), isFalse);
+    await vault.save(DailyLog(date: '2026-02-01', flow: 'Light', periodStart: true));
+    await vault.lock();
+    final raw = latin1.decode(await File('${await getDatabasesPath()}/avela.db').readAsBytes());
+    expect(raw.contains('SQLite format 3'), isFalse);
+    await vault.openWithoutPin();
+    await vault.setPin('424242');
+    await vault.lock();
+    expect(await vault.hasPin(), isTrue);
+    await expectLater(vault.openWithoutPin(), throwsStateError);
+    await vault.unlock('424242');
+    expect((await vault.logs()).single.flow, 'Light');
+    await vault.removePin();
+    await vault.lock();
+    await vault.openWithoutPin();
+    expect((await vault.logs()).single.periodStart, isTrue);
+    await vault.erase();
+    expect(await vault.exists(), isFalse);
   });
 }

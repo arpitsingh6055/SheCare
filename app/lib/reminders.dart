@@ -65,7 +65,8 @@ class ReminderPrefs {
 class ReminderEvent {
   final String kind, date, title, text;
   const ReminderEvent(this.kind, this.date, this.title, this.text);
-  Map<String, String> toJson() => {'kind': kind, 'date': date, 'title': title, 'text': text};
+  // Only what the alarm needs. The kind stays out of storage on purpose.
+  Map<String, String> toJson() => {'date': date, 'title': title, 'text': text};
 }
 
 const neutralTitle = 'A gentle reminder';
