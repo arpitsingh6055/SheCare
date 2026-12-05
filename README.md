@@ -13,7 +13,7 @@ No account. No cloud. No ads or tracking. The app doesn't even ask Android for i
 ![Tests: 82 passing](https://img.shields.io/badge/tests-82%20passing-2E7D32)
 ![Status: MVP](https://img.shields.io/badge/status-MVP%2C%20not%20released-8A6D3B)
 
-<img src="docs/images/hero.png" alt="SheCare screens: Today with cycle day 16 and an estimated range, the calendar with recorded, estimated and fertile days, Insights with cycle lengths, and the PIN lock" width="100%">
+<img src="assets/hero.png" alt="SheCare screens: Today with cycle day 16 and an estimated range, the calendar with recorded, estimated and fertile days, Insights with cycle lengths, and the PIN lock" width="100%">
 
 <sub>Every screenshot uses synthetic data from an Android 10 emulator.</sub>
 
@@ -44,7 +44,7 @@ is too irregular to give a fair guess.
 
 ## What it does
 
-<img src="docs/images/flows.png" alt="Daily check-in chips, the Period started sheet explaining that it moves the start date, the Period ended sheet, and privacy settings" width="100%">
+<img src="assets/flows.png" alt="Daily check-in chips, the Period started sheet explaining that it moves the start date, the Period ended sheet, and privacy settings" width="100%">
 
 - **Today** answers three questions at a glance: what cycle day it is, when the next period is
   likely to start, and what to do now. There's one main button, and it changes with the
@@ -205,11 +205,11 @@ diagnosis of the original app ([`docs/PRODUCT_REVIEW.md`](docs/PRODUCT_REVIEW.md
 
 | | Before | After |
 |---|---|---|
-| First screen | <img src="docs/screenshots/before/b06_home_oneperiod.png" width="220" alt="Old home: no estimate after one period"> | <img src="docs/screenshots/after/c05_today.png" width="220" alt="New Today: cycle day, range and basis"> |
+| First screen | <img src="assets/before-home.png" width="220" alt="Old home: no estimate after one period"> | <img src="assets/today.png" width="220" alt="New Today: cycle day, range and basis"> |
 | | No estimate until several periods were logged | Cycle day, a range, what it's based on, one action |
-| Logging | <img src="docs/screenshots/before/b04_checkin.png" width="220" alt="Old long check-in form"> | <img src="docs/screenshots/after/c06_checkin.png" width="220" alt="New check-in chips"> |
+| Logging | <img src="assets/before-checkin.png" width="220" alt="Old long check-in form"> | <img src="assets/checkin.png" width="220" alt="New check-in chips"> |
 | | A long form. A period was a toggle with no end. | Tap chips, plus separate start and end actions |
-| Calendar | <img src="docs/screenshots/before/b07_calendar.png" width="220" alt="Old calendar with colour-only meaning"> | <img src="docs/screenshots/after/c08_calendar.png" width="220" alt="New calendar with patterns and legend"> |
+| Calendar | <img src="assets/before-calendar.png" width="220" alt="Old calendar with colour-only meaning"> | <img src="assets/calendar.png" width="220" alt="New calendar with patterns and legend"> |
 | | Colour only, no fertile window | Patterns, a legend and a day panel |
 
 What changed, measured:
