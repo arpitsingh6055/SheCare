@@ -68,6 +68,9 @@ class AppScope extends InheritedWidget {
         ..showSnackBar(
           SnackBar(
             content: Text(message),
+            // Undo stays available for a few seconds, then gets out of the way.
+            persist: false,
+            duration: const Duration(seconds: 6),
             action: SnackBarAction(
               label: 'Undo',
               onPressed: () async {

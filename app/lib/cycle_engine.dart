@@ -202,7 +202,13 @@ class CycleState {
 ///   day itself.
 List<Period> periodsFrom(List<DailyLog> logs, DateTime today) {
   final byDate = {for (final l in logs) l.date: l};
-  final starts = logs.where((l) => l.periodStart).map((l) => civilDate(l.date)).toList()
+  // Starts dated after today (a clock that was wrong, or travel across the
+  // date line) are kept in storage but not treated as having happened yet.
+  final starts = logs
+      .where((l) => l.periodStart)
+      .map((l) => civilDate(l.date))
+      .where((d) => !d.isAfter(day(today)))
+      .toList()
     ..sort();
   final result = <Period>[];
   for (var i = 0; i < starts.length; i++) {

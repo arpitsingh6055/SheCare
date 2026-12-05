@@ -274,6 +274,9 @@ void toast(BuildContext context, String message, {String? undo, VoidCallback? on
     ..showSnackBar(
       SnackBar(
         content: Text(message),
+        // Undo stays available for a few seconds, then gets out of the way.
+        persist: false,
+        duration: const Duration(seconds: 6),
         action: undo == null ? null : SnackBarAction(label: undo, onPressed: onUndo ?? () {}),
       ),
     );

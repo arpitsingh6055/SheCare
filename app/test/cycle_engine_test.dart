@@ -267,6 +267,17 @@ void main() {
     final e = estimateNext(d(2028, 2, 1), _used([28, 28, 28]))!;
     expect(e.expected, d(2028, 2, 29));
   });
+
+  test('a start dated after today is ignored until that day', () {
+    final logs = [
+      ...history(d(2026, 3, 1), [28], bleed: 5),
+      DailyLog(date: '2026-04-10', flow: 'Heavy', periodStart: true),
+    ];
+    final s = cycleState(logs, d(2026, 4, 5));
+    expect(s.latest!.start, d(2026, 3, 29));
+    expect(s.cycleDay, 8);
+    expect(cycleState(logs, d(2026, 4, 10)).cycleDay, 1);
+  });
 }
 
 List<CycleRecord> _used(List<int> lengths) {

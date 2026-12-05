@@ -99,6 +99,9 @@ List<HealthPrompt> healthPrompts(
           )
           .toList()
         ..sort((a, b) => b.date.compareTo(a.date));
+  // A heavy first day or two is common. Prompt only for flooding, or for
+  // heavy flow logged on several days in the past week.
+  final heavyDays = recent.where((l) => l.flow == 'Heavy').length;
   for (final l in recent) {
     if (l.pain >= config.severePain ||
         l.tags.contains('Daily activities affected')) {
@@ -109,7 +112,7 @@ List<HealthPrompt> healthPrompts(
         ),
       );
     }
-    if (l.flow == 'Heavy' || l.tags.contains('Flooding')) {
+    if (l.tags.contains('Flooding') || (l.flow == 'Heavy' && heavyDays >= 3 && l == recent.firstWhere((r) => r.flow == 'Heavy'))) {
       result.add(
         HealthPrompt(
           'heavy:${l.date}:${l.flow}',

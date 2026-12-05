@@ -65,4 +65,13 @@ void main() {
       contains('do not diagnose'),
     );
   });
+  test('one or two heavy days do not prompt; flooding or three heavy days do', () {
+    final now = DateTime.utc(2026, 5, 10);
+    DailyLog heavy(int d) => DailyLog(date: '2026-05-${d.toString().padLeft(2, '0')}', flow: 'Heavy');
+    bool prompted(List<DailyLog> logs) => healthPrompts(logs, {}, now).any((p) => p.id.startsWith('heavy'));
+    expect(prompted([heavy(9), heavy(10)]), isFalse);
+    expect(prompted([heavy(8), heavy(9), heavy(10)]), isTrue);
+    expect(healthPrompts([heavy(8), heavy(9), heavy(10)], {}, now).where((p) => p.id.startsWith('heavy')).length, 1);
+    expect(prompted([DailyLog(date: '2026-05-10', flow: 'Medium', tags: ['Flooding'])]), isTrue);
+  });
 }

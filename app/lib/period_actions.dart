@@ -146,3 +146,42 @@ Change deletePeriod(List<DailyLog> logs, Period period, DateTime today) {
 extension on Period {
   bool excluded(Map<String, DailyLog> byDate) => byDate[dateKey(start)]?.excluded == true;
 }
+
+/// Records from the onboarding answers: each start, and when a typical length
+/// is known, an end that many days later unless that day hasn't happened yet
+/// (the latest period may still be going). Starts that clash with an earlier
+/// answer are skipped rather than failing the whole setup.
+List<DailyLog> onboardingLogs(List<DateTime> starts, int? periodDays, DateTime today) {
+  var logs = <DailyLog>[];
+  List<DailyLog> merge(Change c) {
+    final byDate = {for (final l in logs) l.date: l};
+    for (final l in c.save) {
+      byDate[l.date] = l;
+    }
+    return byDate.values.toList();
+  }
+
+  final sorted = <DateTime>[];
+  for (final s in starts.map(day).toSet().toList()..sort()) {
+    // A second start inside the typical length of the previous one is a
+    // duplicate answer, not a new period.
+    if (sorted.isNotEmpty && s.difference(sorted.last).inDays < (periodDays ?? 1)) continue;
+    sorted.add(s);
+  }
+  for (var i = 0; i < sorted.length; i++) {
+    final start = sorted[i];
+    try {
+      logs = merge(startPeriod(logs, start, 'Medium', today));
+    } on PeriodError {
+      continue;
+    }
+    if (periodDays == null) continue;
+    var end = start.add(Duration(days: periodDays - 1));
+    final next = i + 1 < sorted.length ? sorted[i + 1] : null;
+    if (next != null && !end.isBefore(next)) end = next.subtract(const Duration(days: 1));
+    if (!end.isBefore(day(today))) continue;
+    final byDate = {for (final l in logs) l.date: l};
+    logs = merge(Change([_copy(byDate, end)..periodEnd = true]));
+  }
+  return logs;
+}

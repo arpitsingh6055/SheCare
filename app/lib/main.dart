@@ -167,25 +167,8 @@ class _AvelaState extends State<Avela> with WidgetsBindingObserver {
     }
     await vault.set('fertility', r.fertility);
     await vault.set('screenshots', true);
-    var current = <DailyLog>[];
-    final today = day(DateTime.now());
-    for (final start in r.starts..sort()) {
-      final change = startPeriod(current, start, 'Medium', DateTime.now());
-      for (final l in change.save) {
-        await vault.save(l);
-      }
-      current = await vault.logs();
-      // With a typical length, record the end so the calendar and averages
-      // show whole periods. The latest one stays open if it may still be going.
-      if (r.periodDays != null) {
-        final end = start.add(Duration(days: r.periodDays! - 1));
-        if (end.isBefore(today)) {
-          for (final l in endPeriod(current, end, DateTime.now()).save) {
-            await vault.save(l);
-          }
-          current = await vault.logs();
-        }
-      }
+    for (final l in onboardingLogs(r.starts, r.periodDays, DateTime.now())) {
+      await vault.save(l);
     }
     await refresh();
     await applyScreenPrivacy();
@@ -288,7 +271,11 @@ class _OnboardingState extends State<Onboarding> {
     });
     try {
       await widget.onDone(OnboardingResult(starts, fertility, chosenPin, periodDays));
-    } catch (_) {
+    } catch (e) {
+      assert(() {
+        debugPrint('onboarding failed: $e');
+        return true;
+      }());
       if (mounted) setState(() => error = 'Couldn\'t set up secure storage on this phone. Nothing was saved.');
     } finally {
       if (mounted) setState(() => busy = false);
@@ -687,7 +674,10 @@ class _ShellState extends State<Shell> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
+        onDestinationSelected: (i) {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          setState(() => tab = i);
+        },
         destinations: const [
           NavigationDestination(icon: Icon(Icons.wb_sunny_outlined), selectedIcon: Icon(Icons.wb_sunny), label: 'Today'),
           NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: 'Calendar'),
