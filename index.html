@@ -1,1527 +1,971 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f8f6f1">
-    <meta
-      name="description"
-      content="A calm, private period tracker for Android. No account, no cloud, no ads, and no internet permission. Your cycle records stay on your phone."
-    >
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="SheCare — your cycle, your privacy">
-    <meta
-      property="og:description"
-      content="A thoughtful period tracker that keeps your cycle on your phone and nowhere else."
-    >
-    <title>SheCare — your cycle, your privacy</title>
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='14' fill='%23a84e37'/%3E%3Cpath d='M20 8c-5 7-9 11-9 16a9 9 0 0 0 18 0c0-5-4-9-9-16Z' fill='none' stroke='%23fff8f1' stroke-width='2'/%3E%3Cpath d='M16 25c1 3 3 4 6 4' fill='none' stroke='%23fff8f1' stroke-linecap='round' stroke-width='2'/%3E%3C/svg%3E"
-    >
-    <style>
-      :root {
-        color-scheme: light;
-        --paper: #f8f6f1;
-        --paper-deep: #f0e9df;
-        --ink: #342722;
-        --ink-soft: #655750;
-        --rust: #a84e37;
-        --rust-dark: #843d2d;
-        --rose: #f1ddd5;
-        --sage: #dce7d8;
-        --sage-dark: #46634d;
-        --line: #e4dbd0;
-        --white: #fffdf9;
-        --serif: Georgia, "Times New Roman", serif;
-        --sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        --width: 1160px;
-      }
-
-      *,
-      *::before,
-      *::after {
-        box-sizing: border-box;
-      }
-
-      html {
-        scroll-behavior: smooth;
-        scroll-padding-top: 6rem;
-      }
-
-      body {
-        margin: 0;
-        background: var(--paper);
-        color: var(--ink);
-        font-family: var(--sans);
-        font-size: 16px;
-        line-height: 1.6;
-        -webkit-font-smoothing: antialiased;
-      }
-
-      a {
-        color: inherit;
-        text-decoration-thickness: 1px;
-        text-underline-offset: 0.2em;
-      }
-
-      a:focus-visible,
-      summary:focus-visible {
-        outline: 3px solid #c46b50;
-        outline-offset: 4px;
-        border-radius: 4px;
-      }
-
-      img {
-        display: block;
-        max-width: 100%;
-      }
-
-      .wrap {
-        width: min(var(--width), calc(100% - 48px));
-        margin-inline: auto;
-      }
-
-      .skip-link {
-        position: absolute;
-        top: 12px;
-        left: 12px;
-        z-index: 20;
-        padding: 10px 14px;
-        transform: translateY(-160%);
-        border-radius: 8px;
-        background: var(--ink);
-        color: var(--white);
-      }
-
-      .skip-link:focus {
-        transform: translateY(0);
-      }
-
-      .site-header {
-        position: sticky;
-        z-index: 10;
-        top: 0;
-        border-bottom: 1px solid rgb(52 39 34 / 7%);
-        background: rgb(248 246 241 / 92%);
-        backdrop-filter: blur(14px);
-      }
-
-      .nav {
-        display: flex;
-        min-height: 76px;
-        align-items: center;
-        justify-content: space-between;
-        gap: 24px;
-      }
-
-      .brand {
-        display: inline-flex;
-        align-items: center;
-        gap: 11px;
-        color: var(--ink);
-        font-family: var(--serif);
-        font-size: 1.45rem;
-        font-weight: 600;
-        letter-spacing: -0.04em;
-        text-decoration: none;
-      }
-
-      .brand-mark {
-        display: grid;
-        width: 38px;
-        height: 38px;
-        place-items: center;
-        border-radius: 14px;
-        background: var(--rust);
-        color: var(--white);
-      }
-
-      .brand-mark svg {
-        width: 21px;
-        height: 21px;
-      }
-
-      .nav-links {
-        display: flex;
-        align-items: center;
-        gap: clamp(18px, 3vw, 36px);
-        color: var(--ink-soft);
-        font-size: 0.9rem;
-      }
-
-      .nav-links a,
-      .mobile-menu a {
-        text-decoration: none;
-        transition: color 160ms ease;
-      }
-
-      .nav-links a:hover,
-      .mobile-menu a:hover {
-        color: var(--rust);
-      }
-
-      .nav-download {
-        display: inline-flex;
-        min-height: 44px;
-        align-items: center;
-        justify-content: center;
-        padding: 0 18px;
-        border-radius: 999px;
-        background: var(--ink);
-        color: var(--white);
-        font-size: 0.88rem;
-        font-weight: 650;
-        text-decoration: none;
-        transition: background 160ms ease, transform 160ms ease;
-      }
-
-      .nav-download:hover {
-        transform: translateY(-1px);
-        background: var(--rust-dark);
-      }
-
-      .mobile-menu {
-        display: none;
-      }
-
-      .hero {
-        position: relative;
-        overflow: hidden;
-        padding: clamp(72px, 9vw, 112px) 0 88px;
-      }
-
-      .hero::before {
-        position: absolute;
-        top: 2rem;
-        right: -9rem;
-        width: 33rem;
-        height: 33rem;
-        border: 1px solid rgb(168 78 55 / 10%);
-        border-radius: 50%;
-        content: "";
-        pointer-events: none;
-      }
-
-      .hero::after {
-        position: absolute;
-        top: 5rem;
-        right: -6rem;
-        width: 27rem;
-        height: 27rem;
-        border: 1px solid rgb(168 78 55 / 8%);
-        border-radius: 50%;
-        content: "";
-        pointer-events: none;
-      }
-
-      .hero-grid {
-        position: relative;
-        z-index: 1;
-        display: grid;
-        align-items: center;
-        gap: clamp(42px, 7vw, 90px);
-        grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-      }
-
-      .eyebrow {
-        display: inline-flex;
-        align-items: center;
-        gap: 9px;
-        color: var(--rust-dark);
-        font-size: 0.75rem;
-        font-weight: 750;
-        letter-spacing: 0.13em;
-        text-transform: uppercase;
-      }
-
-      .eyebrow-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--rust);
-        box-shadow: 0 0 0 4px var(--rose);
-      }
-
-      h1,
-      h2,
-      h3,
-      p {
-        margin-top: 0;
-      }
-
-      h1,
-      h2 {
-        font-family: var(--serif);
-        font-weight: 400;
-        letter-spacing: -0.045em;
-      }
-
-      h1 {
-        max-width: 640px;
-        margin: 24px 0 20px;
-        font-size: clamp(3.35rem, 6.4vw, 5.7rem);
-        line-height: 0.99;
-      }
-
-      h1 em {
-        color: var(--rust);
-        font-weight: 400;
-      }
-
-      .hero-copy {
-        max-width: 470px;
-        margin-bottom: 30px;
-        color: var(--ink-soft);
-        font-size: clamp(1.05rem, 1.5vw, 1.18rem);
-        line-height: 1.75;
-      }
-
-      .hero-actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 12px;
-      }
-
-      .button {
-        display: inline-flex;
-        min-height: 54px;
-        align-items: center;
-        justify-content: center;
-        gap: 11px;
-        padding: 0 22px;
-        border: 1px solid transparent;
-        border-radius: 999px;
-        font-size: 0.94rem;
-        font-weight: 700;
-        text-decoration: none;
-        transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
-      }
-
-      .button:hover {
-        transform: translateY(-2px);
-      }
-
-      .button-primary {
-        background: var(--rust);
-        box-shadow: 0 9px 22px rgb(132 61 45 / 17%);
-        color: var(--white);
-      }
-
-      .button-primary:hover {
-        background: var(--rust-dark);
-      }
-
-      .button-secondary {
-        border-color: var(--line);
-        background: rgb(255 253 249 / 55%);
-        color: var(--ink);
-      }
-
-      .button-secondary:hover {
-        border-color: #c9b9aa;
-        background: var(--white);
-      }
-
-      .button svg {
-        width: 19px;
-        height: 19px;
-        flex: 0 0 auto;
-      }
-
-      .download-meta {
-        margin: 11px 0 0 4px;
-        color: #81736b;
-        font-size: 0.78rem;
-      }
-
-      .hero-visual {
-        position: relative;
-        margin: 0;
-        padding: 16px;
-        border: 1px solid rgb(85 67 54 / 10%);
-        border-radius: 32px;
-        background: #f1e8de;
-        box-shadow: 0 26px 70px rgb(62 47 39 / 13%);
-        transform: rotate(1deg);
-      }
-
-      .hero-visual img {
-        width: 100%;
-        height: auto;
-        border-radius: 20px;
-      }
-
-      .hero-visual picture {
-        display: block;
-      }
-
-      .hero-caption {
-        position: absolute;
-        right: 28px;
-        bottom: -27px;
-        display: flex;
-        align-items: center;
-        gap: 11px;
-        padding: 12px 17px 12px 12px;
-        border: 1px solid rgb(52 39 34 / 8%);
-        border-radius: 17px;
-        background: var(--white);
-        box-shadow: 0 10px 28px rgb(62 47 39 / 12%);
-        transform: rotate(-1deg);
-      }
-
-      .caption-icon {
-        display: grid;
-        width: 38px;
-        height: 38px;
-        flex: 0 0 auto;
-        place-items: center;
-        border-radius: 13px;
-        background: var(--sage);
-        color: var(--sage-dark);
-      }
-
-      .caption-icon svg {
-        width: 20px;
-        height: 20px;
-      }
-
-      .hero-caption strong,
-      .hero-caption span {
-        display: block;
-      }
-
-      .hero-caption strong {
-        font-size: 0.83rem;
-      }
-
-      .hero-caption span {
-        color: var(--ink-soft);
-        font-size: 0.74rem;
-      }
-
-      .assurance {
-        border-block: 1px solid var(--line);
-        background: #f4f0e9;
-      }
-
-      .assurance-list {
-        display: grid;
-        min-height: 94px;
-        align-items: center;
-        gap: 18px;
-        grid-template-columns: repeat(4, 1fr);
-      }
-
-      .assurance-item {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        color: #54473f;
-        font-size: 0.86rem;
-        font-weight: 650;
-      }
-
-      .assurance-item svg {
-        width: 19px;
-        height: 19px;
-        flex: 0 0 auto;
-        color: var(--rust);
-      }
-
-      .section {
-        padding: clamp(78px, 10vw, 128px) 0;
-      }
-
-      .section-heading {
-        max-width: 680px;
-        margin: 0 auto 54px;
-        text-align: center;
-      }
-
-      .section-heading .eyebrow {
-        justify-content: center;
-      }
-
-      h2 {
-        margin: 15px 0;
-        font-size: clamp(2.45rem, 4.5vw, 4rem);
-        line-height: 1.08;
-      }
-
-      .section-heading p {
-        max-width: 560px;
-        margin: 0 auto;
-        color: var(--ink-soft);
-        font-size: 1.05rem;
-      }
-
-      .feature-grid {
-        display: grid;
-        gap: 18px;
-        grid-template-columns: repeat(3, 1fr);
-      }
-
-      .feature-card {
-        min-height: 245px;
-        padding: 30px;
-        border: 1px solid var(--line);
-        border-radius: 24px;
-        background: var(--white);
-      }
-
-      .feature-icon {
-        display: grid;
-        width: 48px;
-        height: 48px;
-        margin-bottom: 25px;
-        place-items: center;
-        border-radius: 16px;
-        background: var(--rose);
-        color: var(--rust-dark);
-      }
-
-      .feature-card:nth-child(2) .feature-icon {
-        background: var(--sage);
-        color: var(--sage-dark);
-      }
-
-      .feature-card:nth-child(3) .feature-icon {
-        background: #eee6d8;
-        color: #756247;
-      }
-
-      .feature-icon svg {
-        width: 23px;
-        height: 23px;
-      }
-
-      .feature-card h3 {
-        margin-bottom: 9px;
-        font-family: var(--serif);
-        font-size: 1.42rem;
-        font-weight: 400;
-        letter-spacing: -0.025em;
-      }
-
-      .feature-card p {
-        margin-bottom: 0;
-        color: var(--ink-soft);
-        font-size: 0.94rem;
-      }
-
-      .experience {
-        overflow: hidden;
-        background: var(--paper-deep);
-      }
-
-      .experience-grid {
-        display: grid;
-        align-items: center;
-        gap: clamp(42px, 8vw, 100px);
-        grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-      }
-
-      .experience-copy h2 {
-        max-width: 520px;
-      }
-
-      .experience-copy > p {
-        max-width: 480px;
-        color: var(--ink-soft);
-        font-size: 1.03rem;
-      }
-
-      .experience-list {
-        display: grid;
-        gap: 21px;
-        margin: 31px 0 0;
-        padding: 0;
-        list-style: none;
-      }
-
-      .experience-list li {
-        display: grid;
-        gap: 14px;
-        grid-template-columns: 30px 1fr;
-      }
-
-      .list-check {
-        display: grid;
-        width: 28px;
-        height: 28px;
-        place-items: center;
-        border-radius: 50%;
-        background: var(--sage);
-        color: var(--sage-dark);
-      }
-
-      .list-check svg {
-        width: 15px;
-        height: 15px;
-      }
-
-      .experience-list strong {
-        display: block;
-        margin: 0 0 3px;
-        font-size: 0.95rem;
-      }
-
-      .experience-list span:last-child {
-        color: var(--ink-soft);
-        font-size: 0.88rem;
-      }
-
-      .flow-visual {
-        position: relative;
-        margin: 0;
-        padding: 13px;
-        border: 1px solid rgb(85 67 54 / 10%);
-        border-radius: 27px;
-        background: #f6f0e8;
-        box-shadow: 0 22px 54px rgb(62 47 39 / 11%);
-        transform: rotate(-1deg);
-      }
-
-      .flow-visual img {
-        width: 100%;
-        border-radius: 17px;
-      }
-
-      .image-note {
-        margin: 12px 4px 2px;
-        color: #75675f;
-        font-size: 0.73rem;
-        text-align: center;
-      }
-
-      .privacy {
-        position: relative;
-        overflow: hidden;
-        background: #332b26;
-        color: #fffaf3;
-      }
-
-      .privacy::before {
-        position: absolute;
-        right: -150px;
-        bottom: -260px;
-        width: 600px;
-        height: 600px;
-        border: 1px solid rgb(235 207 187 / 12%);
-        border-radius: 50%;
-        content: "";
-      }
-
-      .privacy-grid {
-        position: relative;
-        display: grid;
-        align-items: center;
-        gap: 75px;
-        grid-template-columns: 0.92fr 1.08fr;
-      }
-
-      .privacy .eyebrow {
-        color: #e7b6a2;
-      }
-
-      .privacy .eyebrow-dot {
-        background: #d98b6f;
-        box-shadow: 0 0 0 4px rgb(217 139 111 / 18%);
-      }
-
-      .privacy h2 {
-        max-width: 470px;
-      }
-
-      .privacy-copy > p {
-        max-width: 460px;
-        color: #d2c5ba;
-        font-size: 1.03rem;
-      }
-
-      .privacy-note {
-        display: inline-flex;
-        align-items: center;
-        gap: 10px;
-        margin-top: 17px;
-        padding: 10px 14px;
-        border: 1px solid rgb(255 250 243 / 17%);
-        border-radius: 12px;
-        color: #eee0d5;
-        font-size: 0.83rem;
-      }
-
-      .privacy-note svg {
-        width: 18px;
-        height: 18px;
-        flex: 0 0 auto;
-        color: #bdd2b7;
-      }
-
-      .privacy-points {
-        display: grid;
-        gap: 12px;
-      }
-
-      .privacy-point {
-        display: grid;
-        align-items: start;
-        gap: 16px;
-        padding: 20px;
-        border: 1px solid rgb(255 250 243 / 12%);
-        border-radius: 18px;
-        background: rgb(255 250 243 / 5%);
-        grid-template-columns: 40px 1fr;
-      }
-
-      .privacy-point .feature-icon {
-        width: 40px;
-        height: 40px;
-        margin: 0;
-        border-radius: 13px;
-        background: rgb(220 231 216 / 13%);
-        color: #c9ddc2;
-      }
-
-      .privacy-point .feature-icon svg {
-        width: 20px;
-        height: 20px;
-      }
-
-      .privacy-point strong {
-        display: block;
-        margin: 1px 0 3px;
-        font-size: 0.94rem;
-      }
-
-      .privacy-point p {
-        margin: 0;
-        color: #d2c5ba;
-        font-size: 0.84rem;
-      }
-
-      .download-section {
-        padding: clamp(78px, 10vw, 124px) 0;
-      }
-
-      .download-card {
-        position: relative;
-        overflow: hidden;
-        padding: clamp(34px, 7vw, 76px);
-        border: 1px solid #e8c9bc;
-        border-radius: 32px;
-        background:
-          radial-gradient(ellipse at 92% 18%, rgb(240 205 190 / 50%), transparent 37%),
-          linear-gradient(120deg, #f3e7dd, #f8f0e6 62%, #e8eee2);
-      }
-
-      .download-card::after {
-        position: absolute;
-        right: -80px;
-        bottom: -150px;
-        width: 360px;
-        height: 360px;
-        border: 1px solid rgb(168 78 55 / 13%);
-        border-radius: 50%;
-        content: "";
-        pointer-events: none;
-      }
-
-      .download-content {
-        position: relative;
-        z-index: 1;
-        max-width: 650px;
-      }
-
-      .download-content h2 {
-        margin-top: 16px;
-      }
-
-      .download-content > p {
-        max-width: 560px;
-        color: var(--ink-soft);
-        font-size: 1.02rem;
-      }
-
-      .download-meta-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 9px;
-        margin: 0 0 23px;
-      }
-
-      .meta-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        padding: 6px 11px;
-        border: 1px solid rgb(88 72 61 / 15%);
-        border-radius: 999px;
-        background: rgb(255 253 249 / 57%);
-        color: #554840;
-        font-size: 0.76rem;
-        font-weight: 650;
-      }
-
-      .meta-pill svg {
-        width: 15px;
-        height: 15px;
-      }
-
-      .download-footnote {
-        max-width: 680px;
-        margin: 16px 0 0;
-        color: #796a60;
-        font-size: 0.8rem;
-      }
-
-      .preview-disclaimer {
-        display: grid;
-        gap: 14px;
-        margin-top: 22px;
-        padding: 19px 21px;
-        border: 1px solid #e6d9cd;
-        border-radius: 18px;
-        background: #fffdf9;
-        grid-template-columns: 24px 1fr;
-      }
-
-      .preview-disclaimer svg {
-        width: 21px;
-        height: 21px;
-        color: var(--rust);
-      }
-
-      .preview-disclaimer p {
-        margin: 0;
-        color: #685a51;
-        font-size: 0.84rem;
-      }
-
-      .preview-disclaimer strong {
-        color: var(--ink);
-      }
-
-      .faq {
-        padding: 0 0 clamp(80px, 10vw, 120px);
-      }
-
-      .faq-grid {
-        display: grid;
-        align-items: start;
-        gap: clamp(38px, 8vw, 100px);
-        grid-template-columns: 0.75fr 1.25fr;
-      }
-
-      .faq-intro h2 {
-        font-size: clamp(2.3rem, 4vw, 3.5rem);
-      }
-
-      .faq-intro p {
-        max-width: 330px;
-        color: var(--ink-soft);
-      }
-
-      .faq-list {
-        border-top: 1px solid var(--line);
-      }
-
-      .faq-list details {
-        border-bottom: 1px solid var(--line);
-      }
-
-      .faq-list summary {
-        position: relative;
-        padding: 21px 38px 21px 0;
-        cursor: pointer;
-        font-size: 0.98rem;
-        font-weight: 700;
-        list-style: none;
-      }
-
-      .faq-list summary::-webkit-details-marker {
-        display: none;
-      }
-
-      .faq-list summary::after {
-        position: absolute;
-        top: 50%;
-        right: 4px;
-        color: var(--rust);
-        content: "+";
-        font-family: var(--serif);
-        font-size: 1.6rem;
-        font-weight: 400;
-        transform: translateY(-54%);
-      }
-
-      .faq-list details[open] summary::after {
-        content: "−";
-      }
-
-      .faq-list details p {
-        max-width: 640px;
-        margin: -4px 0 22px;
-        color: var(--ink-soft);
-        font-size: 0.91rem;
-      }
-
-      .site-footer {
-        border-top: 1px solid var(--line);
-        background: #f1ece4;
-      }
-
-      .footer-main {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 28px;
-        padding: 30px 0;
-      }
-
-      .footer-brand {
-        font-size: 1.2rem;
-      }
-
-      .footer-links {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 22px;
-        color: var(--ink-soft);
-        font-size: 0.83rem;
-      }
-
-      .footer-bottom {
-        display: flex;
-        justify-content: space-between;
-        gap: 20px;
-        padding: 17px 0 22px;
-        border-top: 1px solid var(--line);
-        color: #786b63;
-        font-size: 0.74rem;
-      }
-
-      .footer-bottom p {
-        margin: 0;
-      }
-
-      @media (max-width: 900px) {
-        .hero-grid,
-        .experience-grid,
-        .privacy-grid {
-          gap: 50px;
-          grid-template-columns: 1fr;
-        }
-
-        .hero {
-          padding-top: 66px;
-        }
-
-        .hero-copy {
-          max-width: 580px;
-        }
-
-        .hero-visual {
-          width: min(100%, 760px);
-          margin: 0 auto 18px;
-        }
-
-        .assurance-list {
-          padding-block: 20px;
-          grid-template-columns: repeat(2, 1fr);
-        }
-
-        .assurance-item {
-          justify-content: flex-start;
-        }
-
-        .feature-card {
-          padding: 24px;
-        }
-
-        .experience-copy {
-          max-width: 650px;
-        }
-
-        .flow-visual {
-          width: min(100%, 760px);
-          margin-inline: auto;
-        }
-
-        .privacy-grid {
-          gap: 40px;
-        }
-
-        .privacy-copy {
-          max-width: 640px;
-        }
-      }
-
-      @media (max-width: 680px) {
-        .wrap {
-          width: min(var(--width), calc(100% - 36px));
-        }
-
-        .nav {
-          min-height: 68px;
-        }
-
-        .brand {
-          font-size: 1.3rem;
-        }
-
-        .brand-mark {
-          width: 35px;
-          height: 35px;
-          border-radius: 12px;
-        }
-
-        .nav-links,
-        .nav-download {
-          display: none;
-        }
-
-        .mobile-menu {
-          position: relative;
-          display: block;
-        }
-
-        .mobile-menu summary {
-          display: grid;
-          width: 42px;
-          height: 42px;
-          place-items: center;
-          border: 1px solid var(--line);
-          border-radius: 50%;
-          background: var(--white);
-          cursor: pointer;
-          list-style: none;
-        }
-
-        .mobile-menu summary::-webkit-details-marker {
-          display: none;
-        }
-
-        .mobile-menu summary svg {
-          width: 20px;
-          height: 20px;
-        }
-
-        .mobile-menu nav {
-          position: absolute;
-          top: 52px;
-          right: 0;
-          display: grid;
-          min-width: 210px;
-          gap: 2px;
-          padding: 9px;
-          border: 1px solid var(--line);
-          border-radius: 16px;
-          background: var(--white);
-          box-shadow: 0 14px 36px rgb(52 39 34 / 14%);
-        }
-
-        .mobile-menu nav a {
-          padding: 10px 12px;
-          border-radius: 9px;
-          color: var(--ink-soft);
-          font-size: 0.9rem;
-          text-decoration: none;
-        }
-
-        .mobile-menu nav a:hover {
-          background: var(--paper);
-        }
-
-        .hero {
-          padding: 57px 0 72px;
-        }
-
-        .hero::before,
-        .hero::after {
-          top: 30%;
-          right: -24rem;
-        }
-
-        h1 {
-          margin-top: 21px;
-          font-size: clamp(3.05rem, 14vw, 4.4rem);
-        }
-
-        .hero-copy {
-          font-size: 1rem;
-        }
-
-        .hero-actions {
-          align-items: stretch;
-          flex-direction: column;
-        }
-
-        .hero-actions .button {
-          width: 100%;
-        }
-
-        .download-meta {
-          margin-top: 12px;
-          text-align: center;
-        }
-
-        .hero-visual {
-          padding: 8px;
-          border-radius: 20px;
-          transform: none;
-        }
-
-        .hero-visual img {
-          border-radius: 13px;
-        }
-
-        .hero-caption {
-          right: 8px;
-          bottom: -35px;
-          padding: 8px 11px 8px 8px;
-        }
-
-        .caption-icon {
-          width: 32px;
-          height: 32px;
-          border-radius: 11px;
-        }
-
-        .assurance-list {
-          gap: 15px 10px;
-          grid-template-columns: 1fr 1fr;
-        }
-
-        .assurance-item {
-          gap: 7px;
-          font-size: 0.76rem;
-        }
-
-        .assurance-item svg {
-          width: 17px;
-          height: 17px;
-        }
-
-        .section {
-          padding: 76px 0;
-        }
-
-        .section-heading {
-          margin-bottom: 34px;
-        }
-
-        .section-heading p {
-          font-size: 0.96rem;
-        }
-
-        .feature-grid {
-          grid-template-columns: 1fr;
-        }
-
-        .feature-card {
-          min-height: 0;
-          padding: 24px;
-        }
-
-        .feature-icon {
-          margin-bottom: 19px;
-        }
-
-        .experience-grid {
-          gap: 36px;
-        }
-
-        .experience-list {
-          gap: 18px;
-        }
-
-        .flow-visual {
-          padding: 8px;
-          border-radius: 20px;
-          transform: none;
-        }
-
-        .flow-visual img {
-          border-radius: 13px;
-        }
-
-        .privacy-grid {
-          gap: 34px;
-        }
-
-        .privacy-point {
-          padding: 16px;
-        }
-
-        .download-card {
-          padding: 32px 23px;
-          border-radius: 24px;
-        }
-
-        .download-content .button {
-          width: 100%;
-        }
-
-        .preview-disclaimer {
-          gap: 10px;
-          padding: 15px;
-        }
-
-        .faq-grid {
-          gap: 24px;
-          grid-template-columns: 1fr;
-        }
-
-        .faq-intro h2 {
-          margin-bottom: 10px;
-        }
-
-        .faq-intro p {
-          margin-bottom: 0;
-        }
-
-        .footer-main,
-        .footer-bottom {
-          align-items: flex-start;
-          flex-direction: column;
-        }
-
-        .footer-main {
-          gap: 18px;
-        }
-
-        .footer-links {
-          gap: 12px 18px;
-        }
-
-        .footer-bottom {
-          gap: 8px;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        *,
-        *::before,
-        *::after {
-          scroll-behavior: auto !important;
-          transition-duration: 0.01ms !important;
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
-
-    <header class="site-header">
-      <nav class="nav wrap" aria-label="Main navigation">
-        <a class="brand" href="#" aria-label="SheCare home">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M12 2.5C9.1 6.7 5.5 10 5.5 14.2a6.5 6.5 0 0 0 13 0C18.5 10 14.9 6.7 12 2.5Z" stroke="currentColor" stroke-width="1.7" />
-              <path d="M9.3 14.7c.5 1.8 1.6 2.8 3.6 3.1" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" />
-            </svg>
-          </span>
-          <span>SheCare</span>
-        </a>
-
-        <div class="nav-links">
-          <a href="#how-it-works">How it works</a>
-          <a href="#privacy">Privacy</a>
-          <a href="#faq">FAQ</a>
-        </div>
-
-        <a class="nav-download" href="#download">Get the app</a>
-
-        <details class="mobile-menu">
-          <summary aria-label="Open navigation menu">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" />
-            </svg>
-          </summary>
-          <nav aria-label="Mobile navigation">
-            <a href="#how-it-works">How it works</a>
-            <a href="#privacy">Privacy</a>
-            <a href="#faq">FAQ</a>
-            <a href="#download">Get the app</a>
-          </nav>
-        </details>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SheCare: a private period tracker for Android</title>
+  <meta name="description" content="SheCare keeps your cycle on your phone and nowhere else. No account, no cloud, no ads or tracking, and no internet permission. Free preview for Android 10 and newer.">
+  <meta name="theme-color" content="#FAF6EF">
+  <meta name="color-scheme" content="light">
+  <link rel="canonical" href="https://arpitsingh6055.github.io/SheCare/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SheCare">
+  <meta property="og:title" content="SheCare: your cycle stays on your phone">
+  <meta property="og:description" content="A period tracker with no account, no cloud, no ads or tracking, and no internet permission. Free preview for Android.">
+  <meta property="og:url" content="https://arpitsingh6055.github.io/SheCare/">
+  <meta property="og:image" content="https://arpitsingh6055.github.io/SheCare/assets/site/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="SheCare's Today and Calendar screens next to the line: Your cycle stays on your phone. Nowhere else.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23A14E3B'/%3E%3Cpath d='M16 6.5c-3.6 5-7 8.6-7 12.6a7 7 0 0 0 14 0c0-4-3.4-7.6-7-12.6Z' fill='%23FAF6EF'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      /* Taken from the app's own design tokens (app/lib/ui/tokens.dart). */
+      --ivory: #FAF6EF;
+      --paper: #F3ECE2;
+      --ink: #2B2024;
+      --ink-soft: #5E5157;
+      --line: #E2D8CC;
+      --period: #A14E3B;
+      --period-dark: #85402F;
+      --period-soft: #F1D9D1;
+      --fertile: #557256;
+      --fertile-soft: #DDE7D9;
+      --night: #1E1A1C;
+      --night-raised: #2A2427;
+      --night-ink: #F2EAE4;
+      --night-ink-soft: #C4B8B4;
+      --night-line: #3D3539;
+      --period-night: #E08B74;
+      --fertile-night: #9DBB98;
+      --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+      --max: 1140px;
+      --radius: 20px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--ivory);
+      color: var(--ink);
+      font: 400 1.0625rem/1.6 var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    img { display: block; max-width: 100%; height: auto; }
+    a { color: var(--period); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+    a:hover { color: var(--period-dark); }
+    h1, h2, h3 { margin: 0; font-family: var(--serif); font-weight: 500; letter-spacing: -0.015em; text-wrap: balance; }
+    p { margin: 0; }
+    code, .mono { font-family: var(--mono); font-size: 0.9em; }
+    :focus-visible { outline: 3px solid var(--period); outline-offset: 3px; border-radius: 6px; }
+    .night :focus-visible { outline-color: var(--period-night); }
+
+    .wrap { width: min(var(--max), 100% - 40px); margin-inline: auto; }
+    .skip {
+      position: absolute; left: 12px; top: -60px; z-index: 50;
+      padding: 10px 16px; border-radius: 10px; background: var(--ink); color: var(--ivory);
+    }
+    .skip:focus { top: 12px; color: var(--ivory); }
+    .visually-hidden {
+      position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+      clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+    }
+
+    /* Header */
+    .header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgb(250 246 239 / 0.9);
+      -webkit-backdrop-filter: saturate(1.4) blur(12px);
+      backdrop-filter: saturate(1.4) blur(12px);
+      border-bottom: 1px solid transparent;
+      transition: border-color .2s;
+    }
+    .header.scrolled { border-bottom-color: var(--line); }
+    .header .wrap { display: flex; align-items: center; gap: 24px; height: 68px; }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      color: var(--ink); text-decoration: none;
+      font: 600 1.3rem/1 var(--serif); letter-spacing: -0.01em;
+    }
+    .brand:hover { color: var(--ink); }
+    .brand svg { width: 30px; height: 30px; flex: none; }
+    .nav { display: flex; gap: 28px; margin-left: auto; }
+    .nav a { color: var(--ink-soft); text-decoration: none; font-size: 0.95rem; font-weight: 500; padding: 8px 0; }
+    .nav a:hover { color: var(--ink); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      min-height: 48px; padding: 0 22px; border-radius: 999px;
+      font: 600 1rem/1 var(--sans); text-decoration: none; border: 1px solid transparent;
+      transition: background-color .15s, border-color .15s, transform .15s;
+      cursor: pointer;
+    }
+    .btn svg { width: 20px; height: 20px; flex: none; }
+    .btn-primary { background: var(--period); color: #fff; }
+    .btn-primary:hover { background: var(--period-dark); color: #fff; }
+    .btn-ghost { background: transparent; color: var(--ink); border-color: #CDBFB1; }
+    .btn-ghost:hover { background: var(--paper); color: var(--ink); }
+    .btn-small { min-height: 40px; padding: 0 16px; font-size: 0.93rem; }
+    .btn-small svg { width: 17px; height: 17px; }
+    .btn .size { font-weight: 400; opacity: .85; }
+
+    /* Phone frame */
+    .phone {
+      position: relative;
+      width: 100%;
+      padding: 9px;
+      border-radius: 38px;
+      background: #2B2326;
+      box-shadow:
+        0 1px 0 1px #4a3f43 inset,
+        0 30px 60px -20px rgb(43 32 36 / .35),
+        0 12px 24px -12px rgb(43 32 36 / .25);
+    }
+    .phone img { border-radius: 30px; aspect-ratio: 600 / 997; width: 100%; background: var(--ivory); }
+
+    /* Hero */
+    .hero { padding: 56px 0 72px; overflow: hidden; }
+    .hero .wrap { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: center; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px 6px 8px; border-radius: 999px;
+      background: var(--paper); border: 1px solid var(--line);
+      font-size: 0.86rem; font-weight: 600; color: var(--ink-soft);
+    }
+    .tag b { background: var(--period); color: #fff; padding: 2px 8px; border-radius: 999px; font-size: .78rem; letter-spacing: .02em; }
+    .hero h1 { margin: 22px 0 20px; font-size: clamp(2.6rem, 5.4vw, 4.35rem); line-height: 1.03; }
+    .hero h1 em { font-style: italic; color: var(--period); }
+    .lede { font-size: clamp(1.08rem, 1.5vw, 1.22rem); color: var(--ink-soft); max-width: 34em; }
+    .lede strong { color: var(--ink); font-weight: 600; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .cta-note { margin-top: 14px; font-size: .9rem; color: var(--ink-soft); }
+    .hero-art { position: relative; height: 600px; }
+    .hero-art .phone { position: absolute; width: 288px; }
+    .hero-art .p1 { right: 160px; top: 0; z-index: 2; }
+    .hero-art .p2 { right: 0; top: 64px; transform: rotate(4deg); opacity: .98; }
+    .hero-art .caption {
+      position: absolute; left: 0; bottom: 6px; z-index: 3;
+      font-size: .8rem; color: var(--ink-soft);
+    }
+
+    /* Facts band */
+    .facts { border-block: 1px solid var(--line); background: var(--paper); }
+    .facts ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+    .facts li { padding: 26px 24px; border-left: 1px solid var(--line); }
+    .facts li:first-child { border-left: 0; padding-left: 0; }
+    .facts strong { display: block; font: 500 1.22rem/1.25 var(--serif); margin-bottom: 6px; }
+    .facts span { font-size: .93rem; color: var(--ink-soft); line-height: 1.5; display: block; }
+
+    /* Sections */
+    section { scroll-margin-top: 72px; }
+    .section { padding: 104px 0; }
+    .kicker { font-size: .82rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--period); }
+    .section-head { max-width: 46rem; margin-bottom: 56px; }
+    .h2 { margin-top: 12px; font-size: clamp(2rem, 3.8vw, 3rem); line-height: 1.1; }
+    .intro { margin-top: 18px; color: var(--ink-soft); font-size: 1.12rem; }
+    .more { margin-top: 24px; font-size: .95rem; color: var(--ink-soft); }
+    .mt8 { margin-top: 8px; }
+    .section-head h2 { margin-top: 12px; font-size: clamp(2rem, 3.8vw, 3rem); line-height: 1.1; }
+    .section-head p { margin-top: 18px; color: var(--ink-soft); font-size: 1.12rem; }
+
+    /* Feature rows */
+    .feature {
+      display: grid; grid-template-columns: 300px 1fr; gap: 72px; align-items: center;
+      padding: 48px 0; border-top: 1px solid var(--line);
+    }
+    .feature:first-of-type { border-top: 0; padding-top: 0; }
+    .feature.flip { grid-template-columns: 1fr 300px; }
+    .feature.flip .phone { order: 2; }
+    .feature h3 { font-size: clamp(1.6rem, 2.6vw, 2.1rem); line-height: 1.15; }
+    .feature p { margin-top: 14px; color: var(--ink-soft); max-width: 34em; }
+    .feature ul { margin: 20px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; max-width: 34em; }
+    .feature li { position: relative; padding-left: 28px; }
+    .feature li::before {
+      content: ""; position: absolute; left: 2px; top: .55em; width: 12px; height: 12px;
+      border-radius: 50%; background: var(--period-soft); box-shadow: inset 0 0 0 2px var(--period);
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 20px; font-size: .92rem; color: var(--ink-soft); }
+    .legend span { display: inline-flex; align-items: center; gap: 8px; }
+    .dot { width: 16px; height: 16px; border-radius: 50%; flex: none; }
+    .dot.rec { background: var(--period); }
+    .dot.est { border: 2px dashed var(--period); }
+    .dot.fer { background: var(--fertile-soft); }
+    .dot.ovu { border: 2px solid var(--fertile); }
+
+    /* Card grid */
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 72px; }
+    .card {
+      background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 26px 24px;
+    }
+    .card h3 { font-size: 1.28rem; line-height: 1.25; }
+    .card p { margin-top: 10px; color: var(--ink-soft); font-size: .98rem; }
+    .card .icon {
+      width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+      background: var(--period-soft); color: var(--period); margin-bottom: 18px;
+    }
+    .card .icon.g { background: var(--fertile-soft); color: var(--fertile); }
+    .card .icon svg { width: 22px; height: 22px; }
+    .quote { font-style: italic; color: var(--ink); }
+
+    /* Estimates */
+    .estimates { background: var(--paper); border-block: 1px solid var(--line); }
+    .est-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: start; }
+    .rules { margin: 28px 0 0; padding: 0; list-style: none; counter-reset: r; display: grid; gap: 18px; }
+    .rules li { counter-increment: r; display: grid; grid-template-columns: 34px 1fr; gap: 14px; }
+    .rules li::before {
+      content: counter(r); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+      background: var(--ivory); border: 1px solid var(--line); font-weight: 700; font-size: .88rem; color: var(--period);
+    }
+    .rules strong { display: block; }
+    .rules span { color: var(--ink-soft); font-size: .98rem; }
+    .demo { background: var(--ivory); border: 1px solid var(--line); border-radius: 24px; padding: 28px; }
+    .demo h3 { font-size: 1.35rem; }
+    .demo > p { color: var(--ink-soft); font-size: .95rem; margin-top: 6px; }
+    .demo fieldset { border: 0; padding: 0; margin: 20px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .demo legend { font-size: .88rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 10px; padding: 0; }
+    .chip { position: relative; }
+    .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .chip span {
+      display: inline-flex; align-items: center; min-height: 40px; padding: 0 15px; border-radius: 999px;
+      border: 1px solid #CDBFB1; background: #fff; font-size: .93rem; font-weight: 500; color: var(--ink);
+    }
+    .chip input:checked + span { background: var(--period-soft); border-color: var(--period); color: var(--period-dark); font-weight: 600; }
+    .chip input:checked + span::before { content: "✓"; margin-right: 6px; }
+    .chip input:focus-visible + span { outline: 3px solid var(--period); outline-offset: 2px; }
+    .readout { margin-top: 22px; border-radius: 18px; background: #fff; border: 1px solid var(--line); padding: 22px; }
+    .readout .in { font-size: .9rem; color: var(--ink-soft); }
+    .readout .in b { color: var(--ink); font-weight: 600; }
+    .readout .head { margin-top: 14px; font: 500 1.6rem/1.2 var(--serif); }
+    .readout .sub { margin-top: 4px; color: var(--ink-soft); }
+    .pill { display: inline-block; margin-top: 12px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: .82rem; color: var(--ink-soft); }
+    .readout .why { margin-top: 14px; font-size: .93rem; color: var(--ink-soft); border-top: 1px dashed var(--line); padding-top: 14px; }
+    .track { position: relative; height: 28px; margin-top: 18px; border-radius: 8px; background: var(--paper); }
+    .track .range { position: absolute; top: 0; bottom: 0; border-radius: 8px; border: 2px dashed var(--period); background: rgb(161 78 59 / .08); }
+    .track .mid { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--period); border-radius: 2px; }
+    .scale { display: flex; justify-content: space-between; margin-top: 6px; font-size: .78rem; color: var(--ink-soft); }
+    .readout.none .track, .readout.none .scale { display: none; }
+    .demo .fine { margin-top: 14px; font-size: .84rem; color: var(--ink-soft); }
+
+    /* Privacy (night) */
+    .night { background: var(--night); color: var(--night-ink); }
+    .night .kicker { color: var(--period-night); }
+    .night .section-head p { color: var(--night-ink-soft); }
+    .night a { color: var(--period-night); }
+    .priv-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 56px; align-items: start; }
+    .controls { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+    .controls li { padding: 20px 0; border-top: 1px solid var(--night-line); }
+    .controls li:first-child { border-top: 0; padding-top: 0; }
+    .controls strong { display: block; font-weight: 600; font-size: 1.04rem; }
+    .controls span { display: block; margin-top: 4px; color: var(--night-ink-soft); font-size: .97rem; }
+    .manifest { background: var(--night-raised); border: 1px solid var(--night-line); border-radius: 22px; padding: 26px; position: sticky; top: 96px; }
+    .manifest h3 { font-size: 1.3rem; }
+    .manifest > p { margin-top: 6px; color: var(--night-ink-soft); font-size: .93rem; }
+    .perm { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 10px; }
+    .perm li { display: grid; grid-template-columns: 26px 1fr; gap: 12px; padding: 14px; border-radius: 14px; background: rgb(255 255 255 / .03); border: 1px solid var(--night-line); }
+    .perm svg { width: 22px; height: 22px; margin-top: 1px; }
+    .perm code { display: block; font-size: .86rem; color: var(--night-ink); word-break: break-all; }
+    .perm span { display: block; font-size: .9rem; color: var(--night-ink-soft); margin-top: 2px; }
+    .perm .yes svg { color: var(--fertile-night); }
+    .perm .no { border-color: rgb(224 139 116 / .5); background: rgb(224 139 116 / .08); }
+    .perm .no svg { color: var(--period-night); }
+    .perm .no code { text-decoration: line-through; text-decoration-color: var(--period-night); }
+    .perm .no span { color: var(--night-ink); }
+    .manifest .src { margin-top: 16px; font-size: .84rem; color: var(--night-ink-soft); }
+
+    /* Compare table */
+    .compare { margin-top: 80px; }
+    .compare h3 { font-size: 1.6rem; margin-bottom: 20px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--night-line); border-radius: 18px; }
+    table { width: 100%; border-collapse: collapse; min-width: 560px; font-size: .97rem; }
+    th, td { text-align: left; padding: 14px 18px; border-top: 1px solid var(--night-line); vertical-align: top; }
+    thead th { border-top: 0; font-size: .84rem; text-transform: uppercase; letter-spacing: .08em; color: var(--night-ink-soft); font-weight: 600; background: rgb(255 255 255 / .03); }
+    tbody th { font-weight: 600; color: var(--night-ink); width: 26%; }
+    td { color: var(--night-ink-soft); }
+    td.us { color: var(--night-ink); }
+
+    /* Install */
+    .install-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+    .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 26px; }
+    .steps li { counter-increment: s; display: grid; grid-template-columns: 44px 1fr; gap: 16px; }
+    .steps li::before {
+      content: counter(s); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+      background: var(--period); color: #fff; font: 600 1.1rem/1 var(--serif);
+    }
+    .steps strong { display: block; font-size: 1.08rem; }
+    .steps span { display: block; margin-top: 4px; color: var(--ink-soft); }
+    .file { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 28px; }
+    .file-top { display: flex; gap: 16px; align-items: center; }
+    .file-top .icon { width: 52px; height: 52px; border-radius: 14px; background: var(--period-soft); color: var(--period); display: grid; place-items: center; flex: none; }
+    .file-top .icon svg { width: 28px; height: 28px; }
+    .file-top b { display: block; font-family: var(--mono); font-size: .95rem; word-break: break-all; }
+    .file-top small { display: block; color: var(--ink-soft); font-size: .9rem; margin-top: 2px; }
+    .file dl { margin: 22px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; font-size: .95rem; }
+    .file dt { color: var(--ink-soft); }
+    .file dd { margin: 0; }
+    .file .btn { width: 100%; margin-top: 24px; }
+    .hash { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+    .hash-label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: .9rem; color: var(--ink-soft); }
+    .hash code { display: block; margin-top: 8px; padding: 12px 14px; border-radius: 12px; background: var(--paper); font-size: .8rem; line-height: 1.5; word-break: break-all; color: var(--ink); }
+    .copy { font: 600 .85rem/1 var(--sans); color: var(--period); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; cursor: pointer; }
+    .copy:hover { background: var(--paper); }
+    .hash details { margin-top: 12px; font-size: .9rem; color: var(--ink-soft); }
+    .hash summary { cursor: pointer; color: var(--ink); font-weight: 500; padding: 6px 0; }
+    .hash pre { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--night); color: var(--night-ink); font: .82rem/1.6 var(--mono); overflow-x: auto; }
+    .notes { margin-top: 18px; display: grid; gap: 10px; font-size: .93rem; color: var(--ink-soft); }
+    .notes p { padding-left: 16px; border-left: 3px solid var(--line); }
+
+    /* Status */
+    .status { background: var(--paper); border-top: 1px solid var(--line); }
+    .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .status-col { background: var(--ivory); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; }
+    .status-col h3 { font-size: 1.3rem; display: flex; align-items: center; gap: 10px; }
+    .status-col h3 svg { width: 22px; height: 22px; }
+    .status-col.done h3 svg { color: var(--fertile); }
+    .status-col.open h3 svg { color: var(--period); }
+    .status-col ul { margin: 16px 0 0; padding: 0 0 0 20px; display: grid; gap: 8px; color: var(--ink-soft); }
+    .warning {
+      margin-top: 16px; display: grid; grid-template-columns: 28px 1fr; gap: 14px;
+      padding: 22px 24px; border-radius: var(--radius); background: #fff; border: 1px solid var(--period);
+    }
+    .warning svg { width: 26px; height: 26px; color: var(--period); }
+    .warning p { color: var(--ink-soft); }
+    .warning strong { color: var(--ink); }
+
+    /* FAQ */
+    .faq-grid { display: grid; grid-template-columns: .8fr 1.2fr; gap: 56px; }
+    .faq-list details { border-top: 1px solid var(--line); }
+    .faq-list details:last-child { border-bottom: 1px solid var(--line); }
+    .faq-list summary {
+      list-style: none; cursor: pointer; padding: 20px 40px 20px 0; position: relative;
+      font-weight: 600; font-size: 1.05rem;
+    }
+    .faq-list summary::-webkit-details-marker { display: none; }
+    .faq-list summary::after {
+      content: ""; position: absolute; right: 8px; top: 50%; width: 10px; height: 10px; margin-top: -7px;
+      border-right: 2px solid var(--period); border-bottom: 2px solid var(--period); transform: rotate(45deg);
+      transition: transform .2s;
+    }
+    .faq-list details[open] summary::after { transform: rotate(-135deg); margin-top: -2px; }
+    .faq-list details p { padding: 0 0 22px; color: var(--ink-soft); max-width: 40em; }
+
+    /* Final CTA + footer */
+    .final { padding: 0 0 104px; }
+    .final-card {
+      display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center;
+      padding: 44px 48px; border-radius: 28px; background: var(--period); color: #fff;
+    }
+    .final-card h2 { font-size: clamp(1.8rem, 3.2vw, 2.5rem); line-height: 1.15; }
+    .final-card p { margin-top: 10px; color: #F8E7E1; }
+    .final-card .btn-primary { background: var(--ivory); color: var(--period-dark); }
+    .final-card .btn-primary:hover { background: #fff; color: var(--period-dark); }
+    .final-card :focus-visible { outline-color: #fff; }
+    footer { border-top: 1px solid var(--line); padding: 40px 0 48px; font-size: .93rem; color: var(--ink-soft); }
+    .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 28px; }
+    .foot nav { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+    .foot nav a { color: var(--ink); text-decoration: none; display: inline-block; padding: 6px 0; }
+    .foot nav a:hover { text-decoration: underline; }
+    .foot-note { margin-top: 24px; max-width: 52em; }
+
+    /* Responsive */
+    @media (max-width: 1000px) {
+      .hero .wrap { grid-template-columns: 1fr; gap: 40px; }
+      .hero-art { height: 560px; max-width: 520px; width: 100%; margin-inline: auto; }
+      .hero-art .p1 { right: auto; left: 0; }
+      .hero-art .caption { left: auto; right: 0; bottom: 0; }
+      .facts ul { grid-template-columns: 1fr 1fr; }
+      .facts li { padding: 22px 20px; }
+      .facts li:nth-child(3) { border-left: 0; padding-left: 0; }
+      .facts li:nth-child(n+3) { border-top: 1px solid var(--line); }
+      .facts li:nth-child(2) { padding-right: 0; }
+      .est-grid, .priv-grid, .install-grid, .faq-grid { grid-template-columns: 1fr; gap: 40px; }
+      .manifest { position: static; }
+      .grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 760px) {
+      .nav { display: none; }
+      .header .btn { margin-left: auto; }
+      .section { padding: 72px 0; }
+      .hero { padding: 36px 0 56px; }
+      .hero-art { height: 470px; max-width: 360px; }
+      .hero-art .phone { width: 230px; padding: 7px; border-radius: 32px; }
+      .hero-art .phone img { border-radius: 26px; }
+      .hero-art .p2 { top: 48px; }
+      .hero-art .caption { position: static; margin-top: 12px; text-align: center; }
+      .hero-art { display: flex; flex-direction: column; justify-content: flex-end; }
+      .cta-row .btn { flex: 1 1 100%; }
+      .feature, .feature.flip { grid-template-columns: 1fr; gap: 32px; padding: 40px 0; }
+      .feature .phone, .feature.flip .phone { order: 0; width: min(260px, 80%); margin-inline: auto; }
+      .grid { grid-template-columns: 1fr; margin-top: 48px; }
+      .status-grid { grid-template-columns: 1fr; }
+      .final-card { grid-template-columns: 1fr; padding: 32px 26px; }
+      .final-card .btn { width: 100%; }
+      .demo, .file, .manifest { padding: 20px; }
+    }
+    @media (max-width: 480px) {
+      .facts ul { grid-template-columns: 1fr; }
+      .facts li, .facts li:nth-child(n) { border-left: 0; padding: 18px 0; border-top: 1px solid var(--line); }
+      .facts li:first-child { border-top: 0; }
+      .hero-art { height: 420px; }
+      .hero-art .phone { width: 200px; }
+      .hero-art .p2 { right: 0; }
+    }
+    @media (max-width: 600px) {
+      .table-wrap { border: 0; overflow: visible; }
+      table { min-width: 0; }
+      thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      table, tbody, tr, th, td { display: block; }
+      tbody tr { border: 1px solid var(--night-line); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; }
+      tbody th, td { border: 0; padding: 0; width: auto; }
+      tbody th { margin-bottom: 8px; font-size: 1.02rem; }
+      td { display: grid; grid-template-columns: 7.5em 1fr; gap: 12px; padding: 3px 0; }
+      td::before { content: attr(data-label); font-size: .82rem; color: var(--night-ink-soft); padding-top: 2px; }
+      td.us::before { color: var(--period-night); font-weight: 600; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="header" id="top">
+    <div class="wrap">
+      <a class="brand" href="#top">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#A14E3B"/><path d="M16 6.5c-3.6 5-7 8.6-7 12.6a7 7 0 0 0 14 0c0-4-3.4-7.6-7-12.6Z" fill="#FAF6EF"/></svg>
+        SheCare
+      </a>
+      <nav class="nav" aria-label="Sections">
+        <a href="#features">Features</a>
+        <a href="#estimates">Estimates</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#install">Install</a>
+        <a href="#faq">FAQ</a>
       </nav>
-    </header>
+      <a class="btn btn-primary btn-small" href="#install">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>
+        Get the app
+      </a>
+    </div>
+  </header>
 
-    <main id="main">
-      <section class="hero">
-        <div class="hero-grid wrap">
-          <div class="hero-content">
-            <span class="eyebrow"><span class="eyebrow-dot"></span> A calmer kind of cycle care</span>
-            <h1>Your cycle,<br>on <em>your terms.</em></h1>
-            <p class="hero-copy">
-              A thoughtful period tracker that helps you notice your patterns, plan a little
-              easier, and keep your most personal details on your phone.
-            </p>
-            <div class="hero-actions">
-              <a class="button button-primary" href="#download">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
-                </svg>
-                Download for Android
-              </a>
-              <a class="button button-secondary" href="#how-it-works">Take a look around</a>
-            </div>
-            <p class="download-meta">Free preview · Android 10 and newer · No account needed</p>
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap">
+        <div>
+          <span class="tag"><b>v0.1.0</b> Free preview for Android</span>
+          <h1 id="hero-title">Your cycle stays on your phone. <em>Nowhere else.</em></h1>
+          <p class="lede">
+            SheCare is a period tracker with <strong>no account, no cloud and no ads or tracking</strong>.
+            It doesn't even ask Android for internet access, so your records leave your phone only
+            when you export or back them up yourself.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/arpitsingh6055/SheCare/releases/download/v0.1.0/app-arm64-v8a-release.apk">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>
+              Download APK <span class="size">11.2 MB</span>
+            </a>
+            <a class="btn btn-ghost" href="#install">How to install</a>
           </div>
-
-          <figure class="hero-visual">
-            <picture>
-              <source media="(max-width: 680px)" srcset="assets/today.png">
-              <img
-                src="assets/hero.png"
-                width="1872"
-                height="767"
-                alt="SheCare preview using synthetic data, with a cycle-day estimate and an estimated range for the next period."
-                fetchpriority="high"
-              >
-            </picture>
-            <figcaption class="hero-caption">
-              <span class="caption-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none">
-                  <rect x="5" y="10" width="14" height="11" rx="2.5" stroke="currentColor" stroke-width="1.7" />
-                  <path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" />
-                </svg>
-              </span>
-              <span><strong>Private by design</strong><span>Your records stay on your phone</span></span>
-            </figcaption>
-          </figure>
+          <p class="cta-note">Android 10 or newer. Not on Google Play yet. Not contraception.</p>
         </div>
-      </section>
 
-      <section class="assurance" aria-label="SheCare at a glance">
-        <div class="assurance-list wrap">
-          <div class="assurance-item">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" /><path d="M17 3h4v4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" /></svg>
-            No account
+        <div class="hero-art">
+          <div class="phone p1">
+            <img src="assets/site/today.webp" width="600" height="997" fetchpriority="high"
+              alt="SheCare's Today screen: cycle day 16, next period in about 14 days, could start Dec 17 to Dec 21, based on your last 3 cycles, with Log period and Daily check-in buttons.">
           </div>
-          <div class="assurance-item">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8.5A12.6 12.6 0 0 1 12 6c3 0 5.7 1 8 2.5M6.5 12a8.6 8.6 0 0 1 11 0M9.4 15.4a4.2 4.2 0 0 1 5.2 0M12 19h.01M3 3l18 18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" /></svg>
-            No internet permission
+          <div class="phone p2" aria-hidden="true">
+            <img src="assets/site/insights.webp" width="600" height="997" alt="">
           </div>
-          <div class="assurance-item">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" stroke="currentColor" stroke-width="1.7" /><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" /></svg>
-            Encrypted on your device
-          </div>
-          <div class="assurance-item">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5 19 6v5.3c0 4.3-2.9 7.7-7 9.2-4.1-1.5-7-4.9-7-9.2V6l7-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" /><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" /></svg>
-            No ads or trackers
-          </div>
+          <p class="caption">Real app screens with made-up example data.</p>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="section" id="how-it-works">
-        <div class="wrap">
-          <div class="section-heading">
-            <span class="eyebrow"><span class="eyebrow-dot"></span> Clear, not certain</span>
-            <h2>Helpful estimates.<br>A lighter touch.</h2>
-            <p>
-              Your cycle is personal. SheCare uses your own history, tells you what an estimate
-              is based on, and doesn't pretend every body runs on a schedule.
-            </p>
-          </div>
+    <!-- Facts -->
+    <section class="facts" aria-label="SheCare in four facts">
+      <div class="wrap">
+        <ul>
+          <li><strong>No internet permission</strong><span>The release app doesn't request it, so it has no way to go online.</span></li>
+          <li><strong>Encrypted on the phone</strong><span>Records live in an AES-256 SQLCipher database. There's no server copy.</span></li>
+          <li><strong>No account</strong><span>Nothing to sign up for. Open the app and log your last period.</span></li>
+          <li><strong>Six libraries, no trackers</strong><span>None of them do networking, analytics, ads or crash reporting.</span></li>
+        </ul>
+      </div>
+    </section>
 
-          <div class="feature-grid">
-            <article class="feature-card">
-              <span class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15.5" rx="3" stroke="currentColor" stroke-width="1.7" /><path d="M7.5 3.5v3M16.5 3.5v3M4 9.5h16M8 13h.01M12 13h.01M16 13h.01M8 16.5h.01M12 16.5h.01" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" /></svg>
-              </span>
-              <h3>A calendar that explains itself</h3>
-              <p>See logged periods, possible start days, and optional fertile-window estimates—with a clear key, not colour alone.</p>
-            </article>
-            <article class="feature-card">
-              <span class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none"><path d="M12 20s-7.5-4.4-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.6 12 20 12 20Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" /><path d="M8.5 12h2l1.2-2.3 1.6 4.6 1-2.3h1.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" /></svg>
-              </span>
-              <h3>Small check-ins, your way</h3>
-              <p>Log bleeding, body, mood, and energy with optional taps. Skip anything you don't feel like tracking.</p>
-            </article>
-            <article class="feature-card">
-              <span class="feature-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" /><path d="M16 7h3v3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" /></svg>
-              </span>
-              <h3>Patterns, not pressure</h3>
-              <p>Explore cycle and period lengths, how much they vary, and your own history—all without turning it into a score.</p>
-            </article>
-          </div>
+    <!-- Features -->
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">What it does</p>
+          <h2 id="features-title">Three tabs, and one button that knows what you need</h2>
+          <p>SheCare covers the basics of cycle tracking and leaves out the rest: no feed, no articles, no score.</p>
         </div>
-      </section>
 
-      <section class="section experience">
-        <div class="experience-grid wrap">
-          <div class="experience-copy">
-            <span class="eyebrow"><span class="eyebrow-dot"></span> Thought through, day to day</span>
-            <h2>Gentle about the details.</h2>
-            <p>
-              Logging should be simple. Estimates should be honest. And your app should know
-              that life doesn't always fit a cycle chart.
-            </p>
-            <ul class="experience-list">
-              <li>
-                <span class="list-check" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="m4.5 10 3.5 3.5 7.5-7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg></span>
-                <span><strong>A range when a range is fair</strong><span>When cycles vary too much, SheCare can hold back an estimate and explain why.</span></span>
-              </li>
-              <li>
-                <span class="list-check" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="m4.5 10 3.5 3.5 7.5-7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg></span>
-                <span><strong>Life changes are part of the picture</strong><span>Pregnancy, postpartum, contraception, and perimenopause can pause cycle estimates.</span></span>
-              </li>
-              <li>
-                <span class="list-check" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="m4.5 10 3.5 3.5 7.5-7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg></span>
-                <span><strong>Reminders that stay discreet</strong><span>Notifications use neutral wording, with reminders you can choose to turn on.</span></span>
-              </li>
+        <article class="feature">
+          <div class="phone">
+            <img src="assets/site/on-period.webp" width="600" height="997" loading="lazy"
+              alt="Today screen during a period: period day 1, started today, next period estimated around Jan 16, with the main button now reading End period.">
+          </div>
+          <div>
+            <h3>Today answers the question you opened the app for</h3>
+            <p>What cycle day is it, when is the next period likely to start, and what should you do now?</p>
+            <ul>
+              <li>One main button that changes with the situation: <em>Log your last period</em>, <em>Log period</em> or <em>End period</em>.</li>
+              <li>Every date is a range, with what it's based on written underneath.</li>
+              <li>A late period gets plain words and no alarm, and the fertile window is hidden.</li>
             </ul>
           </div>
-          <figure class="flow-visual">
-            <img
-              src="assets/flows.png"
-              width="1872"
-              height="767"
-              alt="SheCare screens for optional daily check-ins, adjusting a period start date, ending a period, and privacy settings."
-              loading="lazy"
-            >
-            <figcaption class="image-note">App screens shown with synthetic example data.</figcaption>
-          </figure>
+        </article>
+
+        <article class="feature flip">
+          <div class="phone">
+            <img src="assets/site/start.webp" width="600" height="997" loading="lazy"
+              alt="Period started sheet with day choices Today, Yesterday, Thu Dec 3 or Earlier, flow choices Light, Medium or Heavy, and a Save button.">
+          </div>
+          <div>
+            <h3>Logging takes two taps, and every change can be undone</h3>
+            <p>Pick the start day, pick the flow, save. A separate action ends the period, so it never runs on by mistake.</p>
+            <ul>
+              <li>Choose Today, Yesterday, two days ago, or any earlier date.</li>
+              <li>Pick a day just before a period you already logged and SheCare moves that period's start instead of adding a second one. It tells you before you save.</li>
+              <li>The daily check-in is one sheet of chips for bleeding, body, mood, energy and a note. Every field is optional.</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="feature">
+          <div class="phone">
+            <img src="assets/site/calendar.webp" width="600" height="997" loading="lazy"
+              alt="December calendar with filled circles for recorded period days, dashed rings for possible start days, green tints for the estimated fertile window and a ring for estimated ovulation, plus a legend.">
+          </div>
+          <div>
+            <h3>A calendar you can read without relying on colour</h3>
+            <p>Each kind of day has its own shape, so the meaning holds up for colour-blind users. Every day also has a full screen-reader label.</p>
+            <div class="legend" aria-label="Calendar legend">
+              <span><i class="dot rec" aria-hidden="true"></i>Recorded period</span>
+              <span><i class="dot est" aria-hidden="true"></i>Could start</span>
+              <span><i class="dot fer" aria-hidden="true"></i>Fertile, estimated</span>
+              <span><i class="dot ovu" aria-hidden="true"></i>Ovulation, estimated</span>
+            </div>
+            <p>Fertile days are optional, always labelled as estimates, and never presented as "safe days".</p>
+          </div>
+        </article>
+
+        <div class="grid">
+          <div class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L20 7"/></svg></div>
+            <h3>Insights</h3>
+            <p>Average cycle and period length, how much your cycles vary, symptom patterns over 90 days, and a history where you can edit a cycle or leave it out of estimates.</p>
+          </div>
+          <div class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div>
+            <h3>Reminders that don't say what they're for</h3>
+            <p>Before your period, when the fertile window begins, if a period is late, and a daily check-in. By default the notification reads only <span class="quote">"A gentle reminder. Tap to open."</span></p>
+          </div>
+          <div class="card">
+            <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg></div>
+            <h3>Optional app lock</h3>
+            <p>A 4 to 12 digit PIN on a number pad. The app opens as soon as you type the last digit. Fingerprint or face unlock is optional, and only strong biometrics count.</p>
+          </div>
+          <div class="card">
+            <div class="icon g" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.5 4.5 9.5 7-.4 1-1.2 2.3-2.4 3.5M6.4 6.4C4.4 7.8 3 10 2.5 12c1 2.5 4.5 7 9.5 7 1.8 0 3.4-.6 4.7-1.4"/></svg></div>
+            <h3>Discreet on a shared phone</h3>
+            <p>Screens are hidden from the app switcher and from screenshots. You can switch the launcher icon to one called "Notes".</p>
+          </div>
+          <div class="card">
+            <div class="icon g" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+            <h3>Your data, your exit</h3>
+            <p>An encrypted backup with its own recovery key. A PDF or CSV export for a doctor, with a warning before anything is saved unencrypted. <em>Delete all</em> wipes the database, keys, settings and reminders.</p>
+          </div>
+          <div class="card">
+            <div class="icon g" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M9 9.5v5M15 9.5v5"/></svg></div>
+            <h3>Pauses when cycles don't apply</h3>
+            <p>Hormonal contraception, pregnancy, postpartum and perimenopause pause the estimates, because bleeding then often doesn't follow a cycle.</p>
+          </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <section class="section privacy" id="privacy">
-        <div class="privacy-grid wrap">
-          <div class="privacy-copy">
-            <span class="eyebrow"><span class="eyebrow-dot"></span> Your body. Your data.</span>
-            <h2>Private isn't a setting you have to find.</h2>
-            <p>
-              SheCare is built to work offline. Your cycle records stay in an encrypted database
-              on your device—there's no account, cloud sync, analytics, or ad network.
-            </p>
-            <div class="privacy-note">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5 19 6v5.3c0 4.3-2.9 7.7-7 9.2-4.1-1.5-7-4.9-7-9.2V6l7-2.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" /><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" /></svg>
-              The app does not request Android's internet permission.
-            </div>
-          </div>
-
-          <div class="privacy-points">
-            <div class="privacy-point">
-              <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="10" width="16" height="11" rx="2" stroke="currentColor" stroke-width="1.7" /><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" /></svg></span>
-              <span><strong>Encrypted storage</strong><p>The local database uses SQLCipher with AES-256 encryption; its key is protected using Android Keystore-backed storage.</p></span>
-            </div>
-            <div class="privacy-point">
-              <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 5h14v14H5zM9 5v14m6-14v14M5 10h14m-14 4h14" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5" /></svg></span>
-              <span><strong>You choose what leaves the app</strong><p>Backups are encrypted with a separate recovery key. Exports are created only when you choose them.</p></span>
-            </div>
-            <div class="privacy-point">
-              <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" /><path d="M17 3h4v4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" /></svg></span>
-              <span><strong>Your records, your call</strong><p>Use an optional app lock, export your records, or delete your data from the app.</p></span>
-            </div>
-          </div>
+    <!-- Estimates -->
+    <section class="section estimates" id="estimates" aria-labelledby="est-title">
+      <div class="wrap est-grid">
+        <div>
+          <p class="kicker">How estimates work</p>
+          <h2 id="est-title" class="h2">Honest about what it can't know</h2>
+          <p class="intro">
+            SheCare uses a calendar method built only on your own logged periods. No population data,
+            no temperature or test readings. Here is the whole rule:
+          </p>
+          <ol class="rules">
+            <li><div><strong>Measure your cycles</strong><span>A cycle is the days from one period start to the next. Cycles shorter than 15 or longer than 60 days are kept in your history but not used, because they usually mean a missed or extra log.</span></div></li>
+            <li><div><strong>Take the middle value of your last six</strong><span>The median, not the average, so one odd month from illness or travel doesn't drag the estimate around.</span></div></li>
+            <li><div><strong>Show a range as wide as your history</strong><span>Half the gap between your shortest and longest recent cycle, kept between 2 and 10 days. Wider while you have fewer than three cycles.</span></div></li>
+            <li><div><strong>Show no date when a guess wouldn't be fair</strong><span>If your last cycles differ by more than 20 days, SheCare says so instead of inventing a date.</span></div></li>
+          </ol>
+          <p class="more">
+            The full specification, with its reasoning and limits, is in the
+            <a href="https://github.com/arpitsingh6055/SheCare/blob/dev/docs/PREDICTION_METHOD.md">prediction method document</a>.
+          </p>
         </div>
-      </section>
 
-      <section class="download-section" id="download">
-        <div class="wrap">
-          <div class="download-card">
-            <div class="download-content">
-              <span class="eyebrow"><span class="eyebrow-dot"></span> SheCare preview · v0.1.0</span>
-              <h2>A little more in tune<br>starts here.</h2>
-              <p>
-                Try SheCare on Android. Start with the arm64 build for most modern phones, or
-                read the release notes before installing.
-              </p>
-              <div class="download-meta-row" aria-label="Download details">
-                <span class="meta-pill">
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4v16l7-4 7 4V4H5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" /></svg>
-                  Android 10+
-                </span>
-                <span class="meta-pill">arm64 APK · 11.2 MB</span>
-                <span class="meta-pill">Preview release</span>
-              </div>
-              <div class="hero-actions">
-                <a
-                  class="button button-primary"
-                  href="https://github.com/arpitsingh6055/SheCare/releases/download/v0.1.0/app-arm64-v8a-release.apk"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 16v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" />
-                  </svg>
-                  Download APK
-                </a>
-                <a
-                  class="button button-secondary"
-                  href="https://github.com/arpitsingh6055/SheCare/releases/tag/v0.1.0"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >Release notes <span aria-hidden="true">↗</span></a>
-              </div>
-              <p class="download-footnote">
-                Android may ask you to allow installs from your browser. This preview is signed
-                with a development key; a future Play Store version may require a fresh install.
-              </p>
-            </div>
+        <div class="demo" id="demo">
+          <h3>Try the rule</h3>
+          <p>Pick a history. The result is worked out in your browser with the same rule; nothing is sent anywhere.</p>
+          <fieldset>
+            <legend>Your logged cycle lengths</legend>
+            <label class="chip"><input type="radio" name="hist" value="regular" checked><span>29, 29, 28 days</span></label>
+            <label class="chip"><input type="radio" name="hist" value="first"><span>Just one period</span></label>
+            <label class="chip"><input type="radio" name="hist" value="two"><span>27, 31 days</span></label>
+            <label class="chip"><input type="radio" name="hist" value="irregular"><span>22, 43, 26, 50 days</span></label>
+          </fieldset>
+          <div class="readout" id="readout" aria-live="polite">
+            <p class="in">Last period started <b>Fri, Nov 20</b>.</p>
+            <p class="head" id="r-head">Could start Dec 17 – Dec 21</p>
+            <p class="sub" id="r-sub">Most likely around Dec 19, a 29-day cycle.</p>
+            <span class="pill" id="r-basis">Based on your last 3 cycles</span>
+            <div class="track" aria-hidden="true"><div class="range" id="r-range" style="left:40%;width:16.67%"></div><div class="mid" id="r-mid" style="left:48.33%"></div></div>
+            <div class="scale" aria-hidden="true"><span id="s0">Dec 5</span><span id="s1">Dec 20</span><span id="s2">Jan 4</span></div>
+            <p class="why" id="r-why">The median of your last 3 cycles is 29 days. They differ by only 1 day, so the range is kept at its minimum of 2 days either side.</p>
           </div>
+          <p class="fine">The first example is the same history as the screenshots on this page.</p>
+        </div>
+      </div>
+    </section>
 
-          <aside class="preview-disclaimer" aria-label="Important preview information">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7" /><path d="M12 11v5m0-8h.01" stroke="currentColor" stroke-linecap="round" stroke-width="2" /></svg>
-            <p><strong>A note about estimates.</strong> SheCare is an early preview and has not had a clinician review. It offers calendar estimates only; it is not contraception and does not diagnose or prevent any condition. Talk with a healthcare professional about questions or concerns.</p>
+    <!-- Privacy -->
+    <section class="section night" id="privacy" aria-labelledby="priv-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">Privacy</p>
+          <h2 id="priv-title">Private because of how it's built, not because of a promise</h2>
+          <p>Cycle data can reveal a pregnancy, a miscarriage or the medication you take. SheCare starts from one rule: the data never needs to leave the phone, so the app is built so that it can't.</p>
+        </div>
+
+        <div class="priv-grid">
+          <ul class="controls">
+            <li><strong>The database is always encrypted</strong><span>SQLCipher with AES-256 and a random 32-byte key. Without the app lock, the key sits in Android Keystore-backed storage.</span></li>
+            <li><strong>With the app lock, your PIN protects the key</strong><span>The key is wrapped with AES-256-GCM using a key derived from your PIN with Argon2id. Wrong guesses trigger a wait after three tries.</span></li>
+            <li><strong>Android backup is switched off</strong><span>Records aren't copied into phone backups or device-to-device transfers. The only backup is the encrypted file you make yourself.</span></li>
+            <li><strong>Backups have their own key</strong><span>A backup file is encrypted with a 32-byte recovery key that only you hold. There's no email reset and no server to ask.</span></li>
+            <li><strong>Nothing hidden in the code</strong><span>Six runtime packages: sqflite_sqlcipher, flutter_secure_storage, cryptography, path_provider, intl and pdf. No network, analytics, ads or crash-reporting libraries.</span></li>
+          </ul>
+
+          <aside class="manifest" aria-labelledby="perm-title">
+            <h3 id="perm-title">Everything the app asks Android for</h3>
+            <p>The complete list of permissions in the release build.</p>
+            <ul class="perm">
+              <li class="yes">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                <div><code>USE_BIOMETRIC</code><span>Optional fingerprint or face unlock.</span></div>
+              </li>
+              <li class="yes">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                <div><code>POST_NOTIFICATIONS</code><span>Reminders you turn on.</span></div>
+              </li>
+              <li class="yes">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                <div><code>RECEIVE_BOOT_COMPLETED</code><span>Sets reminders again after the phone restarts.</span></div>
+              </li>
+              <li class="no">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+                <div><code>INTERNET</code><span>Not requested. The app can't connect to anything.</span></div>
+              </li>
+            </ul>
+            <p class="src">Android also adds one internal permission for its own broadcast receivers. Checked with <code>aapt dump permissions</code> on the release APK. Details and known risks are in the <a href="https://github.com/arpitsingh6055/SheCare/blob/dev/docs/PRIVACY_SECURITY.md">privacy and security document</a>.</p>
           </aside>
         </div>
-      </section>
 
-      <section class="faq" id="faq">
-        <div class="faq-grid wrap">
-          <div class="faq-intro">
-            <span class="eyebrow"><span class="eyebrow-dot"></span> A few things to know</span>
-            <h2>Before you begin.</h2>
-            <p>Clear answers, because cycle care should feel straightforward.</p>
-          </div>
-          <div class="faq-list">
-            <details>
-              <summary>Where does my cycle data go?</summary>
-              <p>Your records are stored in an encrypted database on your phone. The app does not request internet access, and does not include analytics or advertising SDKs.</p>
-            </details>
-            <details>
-              <summary>Will it tell me exactly when my next period starts?</summary>
-              <p>No calendar method can promise an exact date. SheCare shows an estimated range based on your logged history, explains what it used, and may withhold an estimate when your cycles vary too much.</p>
-            </details>
-            <details>
-              <summary>Which download should I choose?</summary>
-              <p>The available v0.1.0 download is the arm64 APK, intended for most Android phones from around 2017 onward. It requires Android 10 or newer. Check the release page for the current files and installation notes.</p>
-            </details>
-            <details>
-              <summary>Is SheCare a medical or contraception app?</summary>
-              <p>No. It provides calendar estimates for personal planning. The estimate rules have not had a clinician review, and the app is not contraception, a diagnostic tool, or a substitute for medical advice.</p>
-            </details>
+        <div class="compare">
+          <h3>How that compares</h3>
+          <div class="table-wrap" role="region" aria-label="Comparison table" tabindex="0">
+            <table>
+              <thead>
+                <tr><th scope="col"><span class="visually-hidden">Topic</span></th><th scope="col">Typical cloud tracker</th><th scope="col">SheCare</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Account</th><td data-label="Typical cloud tracker">Usually required</td><td class="us" data-label="SheCare">None</td></tr>
+                <tr><th scope="row">Where records live</th><td data-label="Typical cloud tracker">Company servers</td><td class="us" data-label="SheCare">An encrypted database on your phone</td></tr>
+                <tr><th scope="row">Internet permission</th><td data-label="Typical cloud tracker">Yes</td><td class="us" data-label="SheCare">Not requested</td></tr>
+                <tr><th scope="row">Analytics and ad SDKs</th><td data-label="Typical cloud tracker">Common</td><td class="us" data-label="SheCare">None</td></tr>
+                <tr><th scope="row">Phone backup and transfer</th><td data-label="Typical cloud tracker">Often included</td><td class="us" data-label="SheCare">Turned off</td></tr>
+                <tr><th scope="row">Irregular cycles</th><td data-label="Typical cloud tracker">A confident date anyway</td><td class="us" data-label="SheCare">A range, or no date with the reason</td></tr>
+                <tr><th scope="row">Fertile days</th><td data-label="Typical cloud tracker">Sometimes sold as "safe days"</td><td class="us" data-label="SheCare">Always "estimated", never contraception</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
-      </section>
-    </main>
+      </div>
+    </section>
 
-    <footer class="site-footer">
-      <div class="footer-main wrap">
-        <a class="brand footer-brand" href="#" aria-label="SheCare home">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.5C9.1 6.7 5.5 10 5.5 14.2a6.5 6.5 0 0 0 13 0C18.5 10 14.9 6.7 12 2.5Z" stroke="currentColor" stroke-width="1.7" /><path d="M9.3 14.7c.5 1.8 1.6 2.8 3.6 3.1" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" /></svg>
-          </span>
-          <span>SheCare</span>
+    <!-- Install -->
+    <section class="section" id="install" aria-labelledby="install-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">Install</p>
+          <h2 id="install-title">Get SheCare in about a minute</h2>
+          <p>SheCare isn't on Google Play yet, so you install the APK file directly. Android will ask you to allow it once.</p>
+        </div>
+        <div class="install-grid">
+          <ol class="steps">
+            <li><div><strong>Download the APK on your phone</strong><span>Use the button on this page from your Android phone's browser.</span></div></li>
+            <li><div><strong>Open the file</strong><span>Tap the finished download in your notifications or your Downloads folder.</span></div></li>
+            <li><div><strong>Allow installs from your browser</strong><span>Android asks once. Choose Settings, turn on <em>Allow from this source</em>, then go back and tap Install.</span></div></li>
+            <li><div><strong>Log your last period</strong><span>No sign-up. SheCare gives a first estimate straight away and gets more personal as you log.</span></div></li>
+          </ol>
+
+          <div class="file">
+            <div class="file-top">
+              <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></div>
+              <div><b>app-arm64-v8a-release.apk</b><small>SheCare v0.1.0, first preview</small></div>
+            </div>
+            <dl>
+              <dt>Size</dt><dd>11.2 MB</dd>
+              <dt>Needs</dt><dd>Android 10 or newer</dd>
+              <dt>Works on</dt><dd>Nearly every phone from about 2017 on (64-bit ARM)</dd>
+              <dt>Released</dt><dd><time datetime="2026-12-05">December 5, 2026</time></dd>
+            </dl>
+            <a class="btn btn-primary" href="https://github.com/arpitsingh6055/SheCare/releases/download/v0.1.0/app-arm64-v8a-release.apk">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>
+              Download APK
+            </a>
+            <div class="hash">
+              <div class="hash-label"><span id="sha-label">SHA-256 checksum</span><button class="copy" type="button" data-copy="sha" hidden>Copy</button></div>
+              <code id="sha" aria-labelledby="sha-label">f941a6605daf7ac3aaf1067396783c2f46b61b1c3635ca26c94474d250eed2b4</code>
+              <details>
+                <summary>How to check the file on a computer</summary>
+                <p class="mt8">The result should match the checksum above exactly.</p>
+                <pre>certutil -hashfile app-arm64-v8a-release.apk SHA256   # Windows
+shasum -a 256 app-arm64-v8a-release.apk               # macOS
+sha256sum app-arm64-v8a-release.apk                   # Linux</pre>
+              </details>
+            </div>
+            <div class="notes">
+              <p>This preview is signed with a development key. A later Google Play version may need a fresh install, so export an encrypted backup before you switch.</p>
+              <p>Builds for older 32-bit phones and emulators aren't part of this release. Read the <a href="https://github.com/arpitsingh6055/SheCare/releases/tag/v0.1.0">v0.1.0 release notes</a>.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Status -->
+    <section class="section status" id="status" aria-labelledby="status-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">Where it stands</p>
+          <h2 id="status-title">An early preview, and clear about it</h2>
+          <p>The engineering is tested. Some checks that matter for a health app haven't happened yet, and you should know which.</p>
+        </div>
+        <div class="status-grid">
+          <div class="status-col done">
+            <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Done</h3>
+            <ul>
+              <li>82 automated unit and widget tests, plus 2 on-device tests of the encrypted storage and lock</li>
+              <li>Estimate rules written down and tested on regular, short, long, drifting and irregular histories</li>
+              <li>Release build checked for permissions</li>
+              <li>Tested on an Android 10 emulator</li>
+            </ul>
+          </div>
+          <div class="status-col open">
+            <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Not done yet</h3>
+            <ul>
+              <li>Review of the estimate rules and health prompts by a clinician</li>
+              <li>Testing on physical phones running Android 13 to 15</li>
+              <li>An independent security review</li>
+              <li>A privacy policy and a Google Play listing</li>
+            </ul>
+          </div>
+        </div>
+        <div class="warning" role="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg>
+          <p><strong>SheCare is not contraception.</strong> It gives calendar estimates to help you plan. It can't confirm ovulation and it doesn't diagnose anything. If something about your cycle worries you, talk to a doctor.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq-grid">
+        <div>
+          <p class="kicker">Questions</p>
+          <h2 id="faq-title" class="h2">Before you install</h2>
+        </div>
+        <div class="faq-list">
+          <details>
+            <summary>Is it free?</summary>
+            <p>Yes. The preview is free to download, and there are no ads or in-app purchases.</p>
+          </details>
+          <details>
+            <summary>What happens if I forget my PIN?</summary>
+            <p>There's no email or server reset, because there's no account. The way back is to reinstall and restore an encrypted backup with its recovery key. The PIN is optional; without it, your records are still encrypted.</p>
+          </details>
+          <details>
+            <summary>What happens to my data if I uninstall or change phones?</summary>
+            <p>Uninstalling removes the app's data from the phone, and Android's own backup is switched off for SheCare. To keep your history, make an encrypted backup first and restore it on the new install.</p>
+          </details>
+          <details>
+            <summary>How soon does it give an estimate?</summary>
+            <p>As soon as you log your last period. Until you have a full cycle it uses a typical 28-day cycle with a wide range, and says so. It switches to your own history as you log.</p>
+          </details>
+          <details>
+            <summary>Can I use the fertile window to avoid pregnancy?</summary>
+            <p>No. The fertile window is a calendar estimate and can be wrong. SheCare has no "safe days" and must not be used as contraception. You can hide fertility estimates in Settings.</p>
+          </details>
+          <details>
+            <summary>Is there an iPhone version?</summary>
+            <p>No. SheCare is an Android app and needs Android 10 or newer.</p>
+          </details>
+          <details>
+            <summary>Why is Android warning me about installing it?</summary>
+            <p>Android shows that warning for any app that doesn't come from Google Play. You can compare the file's SHA-256 checksum with the one in the install section to make sure it's the file published in the release.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="final" aria-labelledby="final-title">
+      <div class="wrap">
+        <div class="final-card">
+          <div>
+            <h2 id="final-title">Keep your cycle to yourself.</h2>
+            <p>SheCare v0.1.0 for Android 10 and newer. Free, no account.</p>
+          </div>
+          <a class="btn btn-primary" href="https://github.com/arpitsingh6055/SheCare/releases/download/v0.1.0/app-arm64-v8a-release.apk">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>
+            Download APK <span class="size">11.2 MB</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="foot">
+        <a class="brand" href="#top">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#A14E3B"/><path d="M16 6.5c-3.6 5-7 8.6-7 12.6a7 7 0 0 0 14 0c0-4-3.4-7.6-7-12.6Z" fill="#FAF6EF"/></svg>
+          SheCare
         </a>
-        <div class="footer-links">
-          <a href="https://github.com/arpitsingh6055/SheCare" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href="https://github.com/arpitsingh6055/SheCare/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-          <a href="https://github.com/arpitsingh6055/SheCare#readme" target="_blank" rel="noopener noreferrer">Project details</a>
-        </div>
+        <nav aria-label="Project links">
+          <a href="https://github.com/arpitsingh6055/SheCare">Source code</a>
+          <a href="https://github.com/arpitsingh6055/SheCare/releases">Releases</a>
+          <a href="https://github.com/arpitsingh6055/SheCare/blob/dev/docs/PRIVACY_SECURITY.md">Privacy and security</a>
+          <a href="https://github.com/arpitsingh6055/SheCare/blob/dev/docs/PREDICTION_METHOD.md">Prediction method</a>
+          <a href="https://github.com/arpitsingh6055/SheCare/blob/dev/docs/VERIFICATION.md">Verification</a>
+        </nav>
       </div>
-      <div class="footer-bottom wrap">
-        <p>Made with care. Your cycle belongs to you.</p>
-        <p>SheCare is an early preview, not a medical device or contraception.</p>
-      </div>
-    </footer>
-  </body>
+      <p class="foot-note">This website sets no cookies and loads nothing from other servers: no analytics, fonts or scripts. Screenshots use made-up data on an Android 10 emulator. SheCare is a preview, not a medical device, and not contraception.</p>
+    </div>
+  </footer>
+
+  <script>
+    // Header border once the page scrolls.
+    (function () {
+      var h = document.querySelector('.header');
+      function onScroll() { h.classList.toggle('scrolled', window.scrollY > 8); }
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+    })();
+
+    // Copy the checksum.
+    (function () {
+      var btn = document.querySelector('[data-copy]');
+      if (!btn || !navigator.clipboard) return;
+      btn.hidden = false;
+      btn.addEventListener('click', function () {
+        var text = document.getElementById(btn.dataset.copy).textContent.trim();
+        navigator.clipboard.writeText(text).then(function () {
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.textContent = 'Copy'; }, 1800);
+        });
+      });
+    })();
+
+    // Estimate demo: a direct port of estimateNext() in app/lib/cycle_engine.dart.
+    (function () {
+      var DEFAULT = 28, WINDOW = 6, WITHHOLD = 20, MIN_USE = 15, MAX_USE = 60;
+      var histories = { regular: [29, 29, 28], first: [], two: [27, 31], irregular: [22, 43, 26, 50] };
+      var lastStart = new Date(2026, 10, 20); // Fri, Nov 20, 2026
+
+      function median(v) {
+        var s = v.slice().sort(function (a, b) { return a - b; });
+        var m = Math.floor(s.length / 2);
+        return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+      }
+      // cycles are listed oldest first; the engine takes the most recent ones.
+      function estimate(cycles) {
+        var used = cycles.filter(function (c) { return c >= MIN_USE && c <= MAX_USE; });
+        var win = used.slice(-WINDOW);
+        var n = win.length;
+        var length = n === 0 ? DEFAULT : median(win);
+        var spread = n === 0 ? 0 : Math.max.apply(null, win) - Math.min.apply(null, win);
+        if (n >= 3 && spread > WITHHOLD) return { none: true, n: n, spread: spread, min: Math.min.apply(null, win), max: Math.max.apply(null, win) };
+        var half;
+        if (n === 0) half = 5;
+        else {
+          half = Math.min(10, Math.max(2, Math.floor((spread + 1) / 2)));
+          if (n < 3) half = Math.max(half, 4);
+        }
+        return { n: n, length: length, spread: spread, half: half };
+      }
+      function add(d, days) { var x = new Date(d); x.setDate(x.getDate() + days); return x; }
+      var fmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+      function f(d) { return fmt.format(d); }
+
+      var el = function (id) { return document.getElementById(id); };
+      var readout = el('readout');
+
+      function render(key) {
+        var e = estimate(histories[key]);
+        readout.classList.toggle('none', !!e.none);
+        if (e.none) {
+          el('r-head').textContent = 'No estimate right now';
+          el('r-sub').textContent = "Your recorded cycle lengths have varied a lot, so a single date wouldn't be honest.";
+          el('r-basis').textContent = 'Cycles from ' + e.min + ' to ' + e.max + ' days';
+          el('r-why').textContent = 'Your last ' + e.n + ' cycles differ by ' + e.spread + ' days. When they spread more than 20 days apart, no single date is shown.';
+          return;
+        }
+        var expected = add(lastStart, e.length);
+        var earliest = add(expected, -e.half), latest = add(expected, e.half);
+        el('r-head').textContent = 'Could start ' + f(earliest) + ' – ' + f(latest);
+        el('r-sub').textContent = 'Most likely around ' + f(expected) + ', a ' + e.length + '-day cycle.';
+        el('r-basis').textContent = e.n === 0 ? 'Based on a typical 28-day cycle'
+          : e.n < 3 ? 'Based on ' + e.n + ' cycle' + (e.n === 1 ? '' : 's')
+          : 'Based on your last ' + e.n + ' cycles';
+        var why;
+        if (e.n === 0) why = 'With no full cycle logged yet, SheCare starts from a typical 28-day cycle and shows a wide range of 5 days either side.';
+        else if (e.n < 3) why = 'The median of your ' + e.n + ' cycles is ' + e.length + ' days. With fewer than 3 cycles the range stays at least 4 days either side.';
+        else why = 'The median of your last ' + e.n + ' cycles is ' + e.length + ' days. They differ by ' + e.spread + ' day' + (e.spread === 1 ? '' : 's') +
+          (e.half === 2 && e.spread < 4 ? ', so the range is kept at its minimum of 2 days either side.' : ', so the range is ' + e.half + ' days either side.');
+        el('r-why').textContent = why;
+        // Timeline: 30 days centred on the expected start.
+        var start = add(expected, -14), span = 30;
+        var pos = function (d) { return ((d - start) / 864e5) / span * 100; };
+        el('r-range').style.left = pos(earliest) + '%';
+        el('r-range').style.width = (pos(add(latest, 1)) - pos(earliest)) + '%';
+        el('r-mid').style.left = (pos(expected) + 100 / span / 2) + '%';
+        el('s0').textContent = f(start);
+        el('s1').textContent = f(add(start, 15));
+        el('s2').textContent = f(add(start, 30));
+      }
+
+      document.querySelectorAll('input[name="hist"]').forEach(function (r) {
+        r.addEventListener('change', function () { render(r.value); });
+      });
+      render('regular');
+      window.__estimate = estimate; // used by the page's own checks
+    })();
+  </script>
+</body>
 </html>
