@@ -6,7 +6,9 @@ on:
       - main
     paths:
       - index.html
-      - assets/**
+      - assets/hero.png
+      - assets/flows.png
+      - assets/today.png
   workflow_dispatch:
 
 permissions:
