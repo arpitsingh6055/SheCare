@@ -44,6 +44,16 @@ android {
             keyPassword = signingProperties.getProperty("keyPassword")
         }
     }
+    // Sideloaded APKs (built with -P compressNativeLibs=true by tools/build.ps1)
+    // store native libraries compressed: the file is about half the size and
+    // Android unpacks the libraries once at install. The Play App Bundle keeps
+    // them uncompressed, which installs smaller; Play compresses the download.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = project.findProperty("compressNativeLibs") == "true"
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")

@@ -1,4 +1,4 @@
-param([switch]$DebugBuild)
+param([switch]$DebugBuild, [switch]$Bundle)
 $ErrorActionPreference = 'Stop'
 $taskRoot = Split-Path -Parent $PSScriptRoot
 $env:PUB_CACHE = Join-Path $taskRoot '.tooling/pub-cache'
@@ -15,6 +15,15 @@ $ErrorActionPreference = 'Continue'
 try {
     & $flutterTool pub get
     if ($LASTEXITCODE -ne 0) { throw 'Dependency resolution failed' }
-    if ($DebugBuild) { & $flutterTool build apk --debug } else { & $flutterTool build apk --release }
+    if ($DebugBuild) {
+        & $flutterTool build apk --debug
+    } else {
+        # One APK per CPU type (a phone needs only one), Dart symbols stripped
+        # and kept in build/symbols for reading crash traces.
+        # -Bundle also builds the App Bundle for Google Play.
+        $common = @('--release', '--obfuscate', '--split-debug-info=build/symbols')
+        & $flutterTool build apk --split-per-abi -P compressNativeLibs=true @common
+        if ($LASTEXITCODE -eq 0 -and $Bundle) { & $flutterTool build appbundle @common }
+    }
     if ($LASTEXITCODE -ne 0) { throw 'APK compilation failed' }
 } finally { Pop-Location }

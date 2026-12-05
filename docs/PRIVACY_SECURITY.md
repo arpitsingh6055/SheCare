@@ -58,7 +58,7 @@ independent security audit.** Get those before release.
 | R5 | Unencrypted export | By design | Shown only after an explanation. The user picks the fields and the destination. |
 | R6 | The "Notes" alias may look like impersonation to store reviewers | Low | The label is generic and not another product's name or icon. Reviewers may still question it, so consider a fully custom neutral name. |
 | R7 | Not tested: Android 13+ notification permission prompt, biometrics on real hardware, Android 14/15 exact-alarm behaviour, iOS (no iOS build) | Medium | Test on physical devices before release |
-| R8 | The 72 MB release APK includes all ABIs | Low | Ship an App Bundle (AAB) so Play splits by device |
+| R8 | APK size (fixed 2026-12-05) | Resolved | The universal APK was 72 MB: three CPU types' native code, stored uncompressed. Release builds now produce one APK per CPU type (arm64: 11.2 MB), with Dart symbols stripped to `build/symbols`, plus an App Bundle for Play. See README → APK size. |
 | R9 | No independent security review or penetration test | Medium | Recommended before launch |
 | R10 | Restoring an older backup drops newer settings keys (reminders, fertility toggle) | Low | Records restore correctly. Add the new keys to `restoredSettings`. |
 
