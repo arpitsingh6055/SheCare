@@ -1,5 +1,3 @@
-<div align="center">
-
 # SheCare
 
 **A period tracker that keeps your cycle on your phone and nowhere else.**
@@ -16,8 +14,6 @@ No account. No cloud. No ads or tracking. The app doesn't even ask Android for i
 <img src="assets/hero.png" alt="SheCare screens: Today with cycle day 16 and an estimated range, the calendar with recorded, estimated and fertile days, Insights with cycle lengths, and the PIN lock" width="100%">
 
 <sub>Every screenshot uses synthetic data from an Android 10 emulator.</sub>
-
-</div>
 
 ---
 
@@ -66,11 +62,11 @@ is too irregular to give a fair guess.
   last digit is typed, so there's no Unlock button to tap. Strong biometrics are optional.
 - **Discretion.** Screens are hidden from the app switcher and screenshots. An optional launcher
   icon shows as "Notes".
-- **Your data, your exit.** An encrypted backup with a separate recovery key. A PDF or CSV export
-  for a doctor, with an explanation before anything is written unencrypted. *Delete all* wipes
-  the database, keys, settings and reminders.
-- **Life situations.** Hormonal contraception, pregnancy, postpartum and perimenopause pause the
-  estimates, because bleeding then often doesn't follow a cycle.
+- **Your data, your exit.** An encrypted backup with a separate recovery key. A PDF or CSV
+  export for a doctor, with an explanation before anything is written unencrypted. *Delete all*
+  wipes the database, keys, settings and reminders.
+- **Life situations.** Hormonal contraception, pregnancy, postpartum and perimenopause pause
+  the estimates, because bleeding then often doesn't follow a cycle.
 
 ## How it works
 
@@ -361,6 +357,6 @@ existing installs and backups keep working after the rename to SheCare.
 
 ## Disclaimer
 
-SheCare gives calendar estimates to help with planning. It can't confirm ovulation, it is
+SheCare gives calendar estimates to help with planning. It can't confirm ovulation, and it is
 **not contraception**, and it doesn't diagnose anything. If something about your cycle worries
 you, talk to a doctor.
