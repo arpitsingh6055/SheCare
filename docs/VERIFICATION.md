@@ -18,6 +18,7 @@ Device: Android 10 (API 29) emulator. All data is synthetic.
 | Release APK permissions | Pass | USE_BIOMETRIC, POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED only. **No INTERNET.** allowBackup=false. |
 | Health data in logs | None found | logcat grep after the walkthrough |
 | New lock screen | Pass | 4-digit PIN set in onboarding. Leaving the app locks it. A wrong PIN (1234) clears the dots and shows "Wrong PIN". Typing 2580 opens Today straight away with no button (d01–d03). |
+| Release APK size | Pass | Was one 72.3 MB universal APK (three CPU types, native code stored uncompressed). Now one APK per CPU type: arm64 11.2 MB, armv7 10.4 MB, x86_64 11.6 MB; App Bundle 58.3 MB for Play. The x86_64 release split was installed on the emulator: the database is still encrypted, the 4-digit PIN opens it, a check-in saves, the doctor PDF renders (obfuscation safe), a reminder is scheduled, and reinstalling over it keeps the data. Installed size 37 MB. |
 | Clock restored | Yes | The emulator clock was moved for testing, then reset to the real time |
 
 ### Bugs found by running the app and fixed
@@ -64,7 +65,7 @@ Should do:
 8. Carry the new settings keys through backup restore (R10).
 9. Show estimate accuracy to the user on the device (see the metrics section in PRODUCT_REVIEW).
 10. TalkBack walkthrough with real screen-reader users.
-11. Decide the app name: SheCare or SheCare.
+11. Rename the package id (`app.avela.avela`) only if a fresh Play listing is wanted. It would break upgrades of existing installs.
 12. iOS build (none exists). It would need iCloud backup exclusion for 5.1.3.
 13. Localisation. All copy is English.
 
