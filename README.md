@@ -1,5 +1,3 @@
-<div align="center">
-
 # SheCare
 
 **A period tracker that keeps your cycle on your phone and nowhere else.**
@@ -16,8 +14,6 @@ No account. No cloud. No ads or tracking. The app doesn't even ask Android for i
 <img src="assets/hero.png" alt="SheCare screens: Today with cycle day 16 and an estimated range, the calendar with recorded, estimated and fertile days, Insights with cycle lengths, and the PIN lock" width="100%">
 
 <sub>Every screenshot uses synthetic data from an Android 10 emulator.</sub>
-
-</div>
 
 ---
 
