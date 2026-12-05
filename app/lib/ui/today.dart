@@ -62,13 +62,19 @@ class TodayView extends StatelessWidget {
           _FertileNote(),
         ],
         const SizedBox(height: Space.xxl),
-        if (s.current != null)
+        if (s.current != null) ...[
           FilledButton.icon(
             icon: const Icon(Icons.check),
             onPressed: () => openSheet<bool>(context, const EndPeriodSheet()),
             label: const Text('End period'),
-          )
-        else
+          ),
+          // Correcting the start is common right after logging it.
+          TextButton.icon(
+            icon: const Icon(Icons.edit_calendar_outlined, size: 18),
+            onPressed: () => openSheet<void>(context, EditPeriodSheet(period: s.current!)),
+            label: const Text('Started on a different day? Change date'),
+          ),
+        ] else
           FilledButton.icon(
             icon: const Icon(Icons.water_drop_outlined),
             onPressed: () => openSheet<bool>(context, const StartPeriodSheet()),

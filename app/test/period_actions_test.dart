@@ -109,4 +109,82 @@ void main() {
     final logs = onboardingLogs([d(2026, 2, 16), d(2026, 2, 16), d(2026, 2, 18)], 5, today);
     expect(periodsFrom(logs, today).length, 1);
   });
+
+  group('a start just before a logged period corrects it (reported bug)', () {
+    test('logged today, then "it started 2 days ago": one period from 2 days ago', () {
+      var logs = apply([], startPeriod([], today, 'Medium', today));
+      final c = startPeriod(logs, d(2026, 3, 18), 'Heavy', today);
+      expect(c.summary, 'Period start moved from Mar 20 to Mar 18');
+      logs = apply(logs, c);
+      final periods = periodsFrom(logs, today);
+      expect(periods, hasLength(1));
+      expect(periods.single.start, d(2026, 3, 18));
+      expect(periods.single.ongoing, isTrue);
+      final s = cycleState(logs, today);
+      expect(s.status, Status.onPeriod);
+      expect(s.current!.start, d(2026, 3, 18));
+      // The chosen flow lands on the new first day, and the old first day
+      // keeps its bleeding record.
+      final byDate = {for (final l in logs) l.date: l};
+      expect(byDate[dateKey(d(2026, 3, 18))]!.flow, 'Heavy');
+      expect(byDate[dateKey(today)]!.flow, 'Medium');
+      expect(byDate[dateKey(today)]!.periodStart, isFalse);
+    });
+
+    test('a finished period keeps its recorded end when its start moves earlier', () {
+      var logs = rec(d(2026, 3, 5), d(2026, 3, 9));
+      logs = apply(logs, startPeriod(logs, d(2026, 3, 3), 'Light', today));
+      final p = periodsFrom(logs, today).single;
+      expect(p.start, d(2026, 3, 3));
+      expect(p.end, d(2026, 3, 9));
+    });
+
+    test('undo data: nothing is deleted that held a record', () {
+      final logs = apply([], startPeriod([], today, 'Medium', today));
+      expect(startPeriod(logs, d(2026, 3, 18), 'Medium', today).delete, isEmpty);
+    });
+
+    test('8 to 14 days before the next period is refused with a reason, not saved as a tiny cycle', () {
+      final logs = apply([], startPeriod([], today, 'Medium', today));
+      expect(
+        () => startPeriod(logs, d(2026, 3, 10), 'Medium', today),
+        throwsA(isA<PeriodError>().having((e) => e.message, 'message', contains('only 10 days before'))),
+      );
+    });
+
+    test('a real earlier period (a normal cycle before) is still added', () {
+      final logs = apply([], startPeriod([], today, 'Medium', today));
+      final c = startPeriod(logs, d(2026, 2, 20), 'Medium', today);
+      expect(c.summary, isNull);
+      expect(periodsFrom(apply(logs, c), today), hasLength(2));
+    });
+
+    test('moving the start into the previous period is refused', () {
+      var logs = [...rec(d(2026, 3, 1), d(2026, 3, 6)), ...apply([], startPeriod([], d(2026, 3, 12), 'Medium', today))];
+      expect(() => startPeriod(logs, d(2026, 3, 6), 'Medium', today), throwsA(isA<PeriodError>()));
+      logs = apply(logs, startPeriod(logs, d(2026, 3, 8), 'Medium', today));
+      expect(periodsFrom(logs, today).map((p) => p.start), [d(2026, 3, 1), d(2026, 3, 8)]);
+    });
+  });
+
+  test('data saved by the old build (a stray 1-day period 2 days before) is folded in by Change date', () {
+    // What the old build wrote: a start today, then a separate start 2 days earlier.
+    final logs = [
+      DailyLog(date: dateKey(today), flow: 'Medium', periodStart: true),
+      DailyLog(date: dateKey(d(2026, 3, 18)), flow: 'Medium', periodStart: true),
+    ];
+    final current = periodsFrom(logs, today).last;
+    final c = editPeriod(logs, current, d(2026, 3, 18), null, today);
+    expect(c.summary, contains('Mar 18'));
+    final after = periodsFrom(apply(logs, c), today);
+    expect(after, hasLength(1));
+    expect(after.single.start, d(2026, 3, 18));
+    expect(after.single.ongoing, isTrue);
+  });
+
+  test('a partial overlap is still refused', () {
+    final logs = [...rec(d(2026, 3, 1), d(2026, 3, 6)), DailyLog(date: dateKey(d(2026, 3, 15)), flow: 'Medium', periodStart: true)];
+    final current = periodsFrom(logs, today).last;
+    expect(() => editPeriod(logs, current, d(2026, 3, 4), null, today), throwsA(isA<PeriodError>()));
+  });
 }

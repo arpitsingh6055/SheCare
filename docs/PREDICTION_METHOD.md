@@ -34,7 +34,9 @@ No other signal is used. That means no temperature, no LH tests and no populatio
 How actions edit the data (`app/lib/period_actions.dart`):
 
 - A new start can't be in the future, can't duplicate an existing start, and can't fall inside an existing period.
+- A start up to 7 days before an existing period **moves that period's start** instead of adding a second period. The sheet says so before saving ("This moves the start of your current period from Dec 5 to Dec 3"). A start 8–14 days before the next period is refused with a reason, because it would make a cycle shorter than 15 days, which is almost always a wrong date.
 - Starting a period while another is ongoing closes the old one the day before.
+- Editing a period so that it fully covers another one (3 weeks at most in total) folds the other one in: its markers go, its daily records stay. This also repairs data saved by builds before 2026-12-05, where moving a start earlier added a separate 1-day period.
 - Editing checks for overlap and a 20-day maximum length. Only the latest period may stay open.
 - Deleting a period removes its markers but keeps the notes and symptoms on those days.
 - Every change can be undone.

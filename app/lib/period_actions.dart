@@ -8,7 +8,29 @@ import 'domain.dart';
 class Change {
   final List<DailyLog> save;
   final List<String> delete;
-  const Change(this.save, [this.delete = const []]);
+
+  /// What happened, in words, when it isn't what the user's action implies
+  /// (for example a start that moved an existing period instead of adding one).
+  final String? summary;
+  const Change(this.save, [this.delete = const [], this.summary]);
+}
+
+/// How far a start may sit before an existing period and still be read as
+/// "that period really started earlier". Periods rarely last longer than a
+/// week, so a start within a week of the next one is the same bleed.
+const sameBleedDays = 7;
+
+/// The period a new start on [date] would really belong to: the next
+/// period, when it begins within [sameBleedDays] days after [date]. Adding a
+/// separate period there would make a cycle only a few days long, which is
+/// almost always a misremembered start date, not a new cycle.
+Period? periodStartingSoonAfter(List<DailyLog> logs, DateTime date, DateTime today) {
+  final d = day(date);
+  for (final p in periodsFrom(logs, today)) {
+    if (!p.start.isAfter(d)) continue;
+    return p.start.difference(d).inDays <= sameBleedDays ? p : null;
+  }
+  return null;
 }
 
 class PeriodError implements Exception {
@@ -43,9 +65,25 @@ Change startPeriod(List<DailyLog> logs, DateTime date, String flow, DateTime tod
           ? 'Your current period started ${_fmt(p.start)}. End it first, or change its start date.'
           : '${_fmt(d)} is already part of the period from ${_fmt(p.start)} to ${_fmt(p.end!)}.');
     }
-    // An ongoing period that started before d: the user probably forgot to
-    // end it. Close it the day before so the new one can begin.
   }
+  // The user is correcting when the next period started, not adding a cycle.
+  final later = periodStartingSoonAfter(logs, d, today);
+  if (later != null) {
+    final moved = editPeriod(logs, later, d, later.end, today);
+    final save = [
+      for (final l in moved.save)
+        l.date == dateKey(d) ? (DailyLog.fromJson(l.toJson())..flow = flow) : l,
+    ];
+    return Change(save, moved.delete, 'Period start moved from ${_fmt(later.start)} to ${_fmt(d)}');
+  }
+  final next = periods.where((p) => p.start.isAfter(d)).firstOrNull;
+  if (next != null && next.start.difference(d).inDays < minUsableCycle) {
+    final gap = next.start.difference(d).inDays;
+    throw PeriodError("That's only $gap days before the period that started ${_fmt(next.start)}. "
+        "If that period's date is wrong, edit it from the calendar instead.");
+  }
+  // An ongoing period that started before d: the user probably forgot to
+  // end it. Close it the day before so the new one can begin.
   final byDate = {for (final l in logs) l.date: l};
   final save = <DailyLog>[];
   final ongoing = periods.where((p) => p.ongoing && p.start.isBefore(d)).toList();
@@ -85,10 +123,19 @@ Change editPeriod(List<DailyLog> logs, Period period, DateTime newStart, DateTim
   if (e != null && e.difference(s).inDays > 20) {
     throw const PeriodError('That would make a period longer than 3 weeks. Check the dates.');
   }
-  final others = periodsFrom(logs, today).where((p) => p.start != period.start).toList();
+  final last = e ?? day(today);
+  final all = periodsFrom(logs, today).where((p) => p.start != period.start).toList();
+  // A period lying wholly inside the new dates is the same bleed recorded
+  // twice (for example a start logged again a few days earlier): fold it in.
+  // Its daily records stay; only its start and end markers go.
+  // Only when the result is still a plausible single period (3 weeks at most).
+  final absorbed = last.difference(s).inDays > 20
+      ? <Period>[]
+      : all.where((o) => !o.start.isBefore(s) && !(o.end ?? day(today)).isAfter(last)).toList();
+  final others = all.where((o) => !absorbed.contains(o)).toList();
   for (final o in others) {
     final oEnd = o.end ?? day(today);
-    final overlaps = !(e ?? day(today)).isBefore(o.start) && !s.isAfter(oEnd);
+    final overlaps = !last.isBefore(o.start) && !s.isAfter(oEnd);
     if (overlaps) throw PeriodError('Those dates overlap the period starting ${_fmt(o.start)}.');
   }
   final isLatest = others.every((o) => o.start.isBefore(period.start));
@@ -98,6 +145,14 @@ Change editPeriod(List<DailyLog> logs, Period period, DateTime newStart, DateTim
   final byDate = {for (final l in logs) l.date: DailyLog.fromJson(l.toJson())};
   final touched = <String, DailyLog>{};
   DailyLog at(DateTime d) => touched.putIfAbsent(dateKey(d), () => byDate[dateKey(d)] ?? DailyLog(date: dateKey(d)));
+  for (final o in absorbed) {
+    at(o.start)
+      ..periodStart = false
+      ..excluded = false;
+    for (var d = o.start; !d.isAfter(o.end ?? day(today)); d = d.add(const Duration(days: 1))) {
+      if (byDate[dateKey(d)]?.periodEnd == true) at(d).periodEnd = false;
+    }
+  }
   // Clear the old markers.
   at(period.start).periodStart = false;
   final oldLast = period.end ?? day(today);
@@ -118,7 +173,7 @@ Change editPeriod(List<DailyLog> logs, Period period, DateTime newStart, DateTim
       save.add(l);
     }
   }
-  return Change(save, delete);
+  return Change(save, delete, absorbed.isEmpty ? null : 'Period updated. It now includes the period you logged from ${_fmt(absorbed.first.start)}.');
 }
 
 /// Removes a period: clears its start and end markers. Daily notes, flow and

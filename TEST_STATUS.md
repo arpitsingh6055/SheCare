@@ -26,7 +26,7 @@
 
 ## Redesign — emulator gate passed (5 December 2026)
 
-- Static analysis clean. **74 unit and widget tests passed.** Cycle engine 28, period actions 11, reminders 5, modes and prompts 5, plus the existing backup, prediction, health and widget suites.
+- Static analysis clean. **82 unit and widget tests passed.** Cycle engine 28, period actions 19, reminders 5, modes and prompts 5, plus the existing backup, prediction, health and widget suites.
 - Android 10 integration passed (2 tests): encrypted persistence, wrong PIN, relock, deletion, logging a period through the new UI, turning the app lock off and on without data loss, and 4-digit PIN unlock from the number pad.
 - Upgrade from the previous build verified on the emulator: same PIN, data intact.
 - Daily reminder delivery with neutral text verified on the emulator. Release APK has no INTERNET permission.

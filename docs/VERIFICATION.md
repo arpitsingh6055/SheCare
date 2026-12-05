@@ -8,7 +8,7 @@ Device: Android 10 (API 29) emulator. All data is synthetic.
 | Check | Result | How |
 |---|---|---|
 | Static analysis | Pass, no issues | `flutter analyze` |
-| Unit and widget tests | **74 passing** | `flutter test`. Covers the cycle engine (28), period actions (11), reminders (5), modes and health prompts (5), backup, prediction invariants, health, and widgets: empty state, between periods, on period, 2× text with dark theme on all tabs, and the lock pad (opens on the 4th digit, delete, Enter key for older PINs, wrong PIN clears, 2× text) |
+| Unit and widget tests | **82 passing** | `flutter test`. Covers the cycle engine (28), period actions (19), reminders (5), modes and health prompts (5), backup, prediction invariants, health, and widgets: empty state, between periods, on period, 2× text with dark theme on all tabs, and the lock pad (opens on the 4th digit, delete, Enter key for older PINs, wrong PIN clears, 2× text) |
 | On-device integration tests | **2 passing** | `flutter test integration_test/vault_test.dart -d emulator-5554`: encrypted persistence, wrong PIN, unlocking by tapping the pad (no button), relock, delete, the UI flow to log a period, turning the app lock off and on without data loss, and 4-digit PIN set and unlock |
 | Upgrade from the old version | Pass | Baseline APK installed, PIN vault created, heavy first day with cramps logged, new APK installed over it. The same PIN unlocks, and Today shows period day 1 with "Heavy flow · Cramps" kept. |
 | Onboarding to estimate | Pass | 4 synthetic starts (Aug 26, Sep 24, Oct 23, Nov 20) and a 5-day length give cycle day 16, "Next period in about 14 days, Dec 17 – Dec 21, based on your last 3 cycles", average cycle 29, average period 5 |
@@ -19,6 +19,7 @@ Device: Android 10 (API 29) emulator. All data is synthetic.
 | Health data in logs | None found | logcat grep after the walkthrough |
 | New lock screen | Pass | 4-digit PIN set in onboarding. Leaving the app locks it. A wrong PIN (1234) clears the dots and shows "Wrong PIN". Typing 2580 opens Today straight away with no button (d01–d03). |
 | Release APK size | Pass | Was one 72.3 MB universal APK (three CPU types, native code stored uncompressed). Now one APK per CPU type: arm64 11.2 MB, armv7 10.4 MB, x86_64 11.6 MB; App Bundle 58.3 MB for Play. The x86_64 release split was installed on the emulator: the database is still encrypted, the 4-digit PIN opens it, a check-in saves, the doctor PDF renders (obfuscation safe), a reminder is scheduled, and reinstalling over it keeps the data. Installed size 37 MB. |
+| Moving a period start earlier (tester report) | Pass | Reproduced on the previous build: period logged for today (Dec 5), then Calendar → Dec 3 → "Period started here" → Earlier… → Dec 3 → Save. It saved a separate 1-day period "Dec 3 – Dec 3" and Today still said "Period day 1, Started today" (before/f01–f02). On the fixed build the sheet says it will move the start, the button reads "Change start to Dec 3", and Today shows "Period day 3, Started Thu, Dec 3" (after/f01–f02). Installing the fix over the bad data and using Today → "Change date" folds the stray period in (after/f03). |
 | Clock restored | Yes | The emulator clock was moved for testing, then reset to the real time |
 
 ### Bugs found by running the app and fixed
@@ -28,7 +29,8 @@ Device: Android 10 (API 29) emulator. All data is synthetic.
 3. **The Undo bar never went away.** Flutter now keeps snackbars that have an action. Set to 6 seconds, and it also hides when you switch tabs.
 4. **A doctor prompt appeared after a single heavy day.** It now needs a flooding tag or heavy flow on 3 or more days in a week.
 5. **A future-dated start** (after a clock change) showed "Period day -12". Future starts are now ignored until that day.
-6. Earlier in the work, also found and fixed: average period showed "1 days" for periods with unknown length, a red-screen crash after setting a PIN (dialog controllers were disposed too early), and the PIN field lost focus after a wrong PIN.
+6. **Moving a period's start earlier added a second period instead** (reported by a tester). Logging a start 2 days before the current period saved a separate 1-day period, so Today didn't change. Today also had no way to change the start date during a period. Fixed in `startPeriod()` and `editPeriod()`, with a "Change date" link on Today.
+7. Earlier in the work, also found and fixed: average period showed "1 days" for periods with unknown length, a red-screen crash after setting a PIN (dialog controllers were disposed too early), and the PIN field lost focus after a wrong PIN.
 
 ## G. Before and after screenshots
 

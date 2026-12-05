@@ -130,6 +130,9 @@ class _StartPeriodSheetState extends State<StartPeriodSheet> {
     final today = day(DateTime.now());
     final quick = [today, today.subtract(const Duration(days: 1)), today.subtract(const Duration(days: 2))];
     final custom = !quick.contains(date);
+    final scope = AppScope.of(context);
+    // Picking a day just before a logged period corrects that period's start.
+    final moves = periodStartingSoonAfter(scope.logs, date, today);
     return SheetFrame(
       title: 'Period started',
       subtitle: 'You can change these later.',
@@ -152,6 +155,23 @@ class _StartPeriodSheetState extends State<StartPeriodSheet> {
             ),
           ],
         ),
+        if (moves != null) ...[
+          const SizedBox(height: Space.md),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.swap_horiz, size: 20, color: context.tone.period),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Text(
+                  'This moves the start of your ${moves.ongoing ? 'current ' : ''}period from '
+                  "${shortDate(moves.start)} to ${shortDate(date)}. It doesn't add a second period.",
+                  style: context.type.bodyMedium,
+                ),
+              ),
+            ],
+          ),
+        ],
         fieldLabel(context, 'Flow that day'),
         ChoiceRow<String>(values: const ['Light', 'Medium', 'Heavy'], selected: flow, label: (v) => v, onSelected: (v) => setState(() => flow = v)),
         const SizedBox(height: Space.sm),
@@ -162,19 +182,19 @@ class _StartPeriodSheetState extends State<StartPeriodSheet> {
         onPressed: busy
             ? null
             : () async {
-                final scope = AppScope.of(context);
                 try {
                   final change = startPeriod(scope.logs, date, flow, DateTime.now());
                   setState(() => busy = true);
                   final nav = Navigator.of(context);
-                  if (await scope.apply(context, change, message: 'Period start saved for ${shortDate(date)}')) nav.pop(true);
+                  final message = change.summary ?? 'Period start saved for ${shortDate(date)}';
+                  if (await scope.apply(context, change, message: message)) nav.pop(true);
                 } catch (e) {
                   if (context.mounted) showPeriodError(context, e);
                 } finally {
                   if (mounted) setState(() => busy = false);
                 }
               },
-        child: const Text('Save'),
+        child: Text(moves != null ? 'Change start to ${shortDate(date)}' : 'Save'),
       ),
     );
   }
@@ -300,7 +320,7 @@ class _EditPeriodSheetState extends State<EditPeriodSheet> {
           try {
             final change = editPeriod(scope.logs, widget.period, start, end, DateTime.now());
             final nav = Navigator.of(context);
-            if (await scope.apply(context, change, message: 'Period updated')) nav.pop();
+            if (await scope.apply(context, change, message: change.summary ?? 'Period updated')) nav.pop();
           } catch (e) {
             if (context.mounted) showPeriodError(context, e);
           }
@@ -435,7 +455,7 @@ class _CheckInSheetState extends State<CheckInSheet> {
                     final s = startPeriod(scope.logs, d, l.flow, DateTime.now());
                     final start = s.save.firstWhere((x) => x.date == l.date)..periodStart = true;
                     l.periodStart = start.periodStart;
-                    change = Change([...s.save.where((x) => x.date != l.date), l]);
+                    change = Change([...s.save.where((x) => x.date != l.date), l], s.delete, s.summary);
                   } catch (e) {
                     if (context.mounted) showPeriodError(context, e);
                     setState(() => busy = false);
@@ -443,7 +463,7 @@ class _CheckInSheetState extends State<CheckInSheet> {
                   }
                 }
                 if (!context.mounted) return;
-                final ok = await scope.apply(context, change, message: 'Check-in saved');
+                final ok = await scope.apply(context, change, message: change.summary ?? 'Check-in saved');
                 if (ok) {
                   nav.pop(true);
                 } else if (mounted) {
