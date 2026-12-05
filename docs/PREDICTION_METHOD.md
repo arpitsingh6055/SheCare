@@ -1,7 +1,7 @@
 # Prediction method (Deliverable D)
 
 Status: implemented in `app/lib/cycle_engine.dart` and tested in
-`app/test/cycle_engine_test.dart` with 27 synthetic-history tests. **Clinician review of the
+`app/test/cycle_engine_test.dart` with 28 synthetic-history tests. **Clinician review of the
 assumptions and wording has not happened yet.** It should happen before release.
 
 Avela gives calendar-method estimates to help people plan. They are informational only.
@@ -25,7 +25,7 @@ No other signal is used. That means no temperature, no LH tests and no populatio
 
 | Rule | Value |
 |---|---|
-| A period begins | on a day marked `periodStart`. Spotting alone never starts one. |
+| A period begins | on a day marked `periodStart`. Spotting alone never starts one. Starts dated after today are ignored until that day. |
 | Recorded end | the first `periodEnd` at or after the start and before the next start |
 | No recorded end, latest period, started under 10 days ago | **ongoing** |
 | No recorded end otherwise | end is **inferred** as the last bleeding day in a run that allows 1-day gaps, capped at 15 days. With no bleeding logged, the end is the start day. Inferred ends are labelled "(end estimated)". |
@@ -134,9 +134,10 @@ Users opt in to each reminder.
 25. Fertility can be hidden.
 26. Spotting stays distinct.
 27. Leap day and month boundaries.
+28. A start dated after today is ignored until that day.
 
-Reminder planning and period actions are covered in `test/reminders_test.dart`,
-`test/period_actions_test.dart` and the widget tests.
+Reminder planning (5 tests) and period start, end, edit, delete and onboarding (11 tests) are
+covered in `test/reminders_test.dart` and `test/period_actions_test.dart`.
 
 ## 10. Known limitations
 

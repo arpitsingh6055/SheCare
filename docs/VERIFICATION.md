@@ -1,0 +1,71 @@
+# Verification report (Deliverables F, G and H)
+
+Date: 2026-12-05. Toolchain: Flutter 3.47.5 / Dart 3.13.5, JDK 17.
+Device: Android 10 (API 29) emulator. All data is synthetic.
+
+## F. What was checked
+
+| Check | Result | How |
+|---|---|---|
+| Static analysis | Pass, no issues | `flutter analyze` |
+| Unit and widget tests | **70 passing** | `flutter test`. Covers the cycle engine (28), period actions (11), reminders (5), modes and health prompts (5), backup, prediction invariants, health, and widgets (empty state, between periods, on period, 2× text with dark theme on all tabs, lock page) |
+| On-device integration tests | **2 passing** | `flutter test integration_test/vault_test.dart -d emulator-5554`: encrypted persistence, wrong PIN, relock, delete, the UI flow to log a period, and turning the app lock off and on without data loss |
+| Upgrade from the old version | Pass | Baseline APK installed, PIN vault created, heavy first day with cramps logged, new APK installed over it. The same PIN unlocks, and Today shows period day 1 with "Heavy flow · Cramps" kept. |
+| Onboarding to estimate | Pass | 4 synthetic starts (Aug 26, Sep 24, Oct 23, Nov 20) and a 5-day length give cycle day 16, "Next period in about 14 days, Dec 17 – Dec 21, based on your last 3 cycles", average cycle 29, average period 5 |
+| Fertile window | Pass | Nov 28 – Dec 7, with ovulation estimated Dec 5. This matches the spec: earliest − 19 to latest − 14. |
+| Due now, on period, end sheet | Pass | Clock set to Dec 18: "could start any day". Logging a period gives "Period day 1", "Based on your last 4 cycles", next around Jan 16. |
+| Reminder delivery | Pass | Daily reminder fired at 09:00 with the neutral text "A gentle reminder / Tap to open." and was rescheduled for the next day (`dumpsys alarm`) |
+| Release APK permissions | Pass | USE_BIOMETRIC, POST_NOTIFICATIONS and RECEIVE_BOOT_COMPLETED only. **No INTERNET.** allowBackup=false. |
+| Health data in logs | None found | logcat grep after the walkthrough |
+| Clock restored | Yes | The emulator clock was moved for testing, then reset to the real time |
+
+### Bugs found by running the app and fixed
+
+1. **The build script** stopped on Gradle's stderr under PowerShell 5.1.
+2. **Onboarding failed to save** when earlier periods were given along with a typical period length. Only the oldest period was saved and an error appeared. Fixed with a pure, tested `onboardingLogs()` function.
+3. **The Undo bar never went away.** Flutter now keeps snackbars that have an action. Set to 6 seconds, and it also hides when you switch tabs.
+4. **A doctor prompt appeared after a single heavy day.** It now needs a flooding tag or heavy flow on 3 or more days in a week.
+5. **A future-dated start** (after a clock change) showed "Period day -12". Future starts are now ignored until that day.
+6. Earlier in the work, also found and fixed: average period showed "1 days" for periods with unknown length, a red-screen crash after setting a PIN (dialog controllers were disposed too early), and the PIN field lost focus after a wrong PIN.
+
+## G. Before and after screenshots
+
+All screenshots use synthetic data.
+
+| Screen | Before (`screenshots/before/`) | After (`screenshots/after/`) |
+|---|---|---|
+| First run | b01_onboarding: mandatory PIN | c01_welcome, c02_periods, c03_fertility, c04_pin (optional) |
+| Home / Today | b02_home_empty, b06_home_oneperiod: no estimate | c05_today: cycle day, range, basis, fertile note, one main action |
+| Check-in | b04_checkin, b05_checkin2: long form | c06_checkin: one sheet of chips |
+| Calendar | b07_calendar: colour-only | c08_calendar, c08b_daydetail: patterns, legend, day panel |
+| Insights | b08_insights | c09_insights: averages, cycle-to-cycle, history |
+| Log hub | b09_loghub | removed. Actions live on Today and Calendar. |
+| Settings | b10_settings | c15_settings, c16_settings2 |
+| Period journey | n/a (no end) | c11_start_sheet, c12_due_now, c13_on_period, c14_end_sheet |
+| Lock | b01 (mandatory) | c17_lock_on, c18_locked (optional) |
+| Notification | n/a | c19_notification (neutral) |
+| Upgrade | upgrade_1_old_version_checkin | upgrade_2_same_data_new_version |
+
+## H. Remaining work (not done, and not claimed)
+
+Release blockers:
+
+1. **Clinician review** of the estimate thresholds, the fertile-window wording and the health-prompt rules.
+2. **Privacy policy** and a grievance contact. Complete Play's **Health apps declaration** and **Data safety** form.
+3. **Test on physical devices** across Android 13–15: notification permission prompt, exact and inexact alarm timing, biometrics, the neutral launcher alias, and FLAG_SECURE.
+4. **Age policy** decided with legal advice (see PRIVACY_SECURITY §4).
+5. **Independent security review.**
+6. Release signing: a `key.properties` and keystore you own (not in git). Ship an **AAB**.
+
+Should do:
+
+7. Encrypt or minimise `reminder.xml` (risk R3).
+8. Carry the new settings keys through backup restore (R10).
+9. Show estimate accuracy to the user on the device (see the metrics section in PRODUCT_REVIEW).
+10. TalkBack walkthrough with real screen-reader users.
+11. Decide the app name: Avela or SheCare.
+12. iOS build (none exists). It would need iCloud backup exclusion for 5.1.3.
+13. Localisation. All copy is English.
+
+Nice to have: a home-screen widget, pill or contraception logging modes, CSV import from other apps,
+and a custom luteal length for users who track ovulation.

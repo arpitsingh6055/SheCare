@@ -1,10 +1,21 @@
 # Avela
 
-Private Android menstrual-health tracker built with Flutter. Target: Android 10 or later. Product and visual direction approved; implementation is progressing through the milestone gates in `TEST_STATUS.md`.
+Private, local-first Android period tracker built with Flutter. Target: Android 10 or later.
 
-## Current status
+## Current status (December 2026)
 
-M1 is in progress. This is not yet the complete requested app or a clinically validated product. Do not use development builds as your only copy of health records. Advanced logging, condition modes, sharing and backup/restore follow after M1 checks.
+The app has been redesigned around three tabs: **Today, Calendar and Insights**.
+It now has one-tap period start and end, a documented calendar-method estimate engine,
+cycle-aware reminders with neutral wording, and an optional app lock. It is an MVP, **not a clinically
+validated product and not release-ready.** See `docs/VERIFICATION.md` §H for what remains.
+
+| Document | Contents |
+|---|---|
+| `docs/PRODUCT_REVIEW.md` | Diagnosis of the old app, the redesigned experience, metric definitions |
+| `docs/PREDICTION_METHOD.md` | Estimate rules, assumptions, limitations, test list |
+| `docs/PRIVACY_SECURITY.md` | Data-flow map, controls, risks, compliance readiness checklist |
+| `docs/VERIFICATION.md` | What was tested, before and after screenshots, remaining work |
+| `AVELA_PRD.md`, `design/` | Original product requirements and design direction |
 
 ## Build tools
 
@@ -40,14 +51,14 @@ Enable USB debugging on the test phone and authorize the computer. Never run the
 flutter test integration_test/vault_test.dart -d emulator-5554
 ```
 
-Release signing and final delivery instructions will be finalized in M4. The current generated Android release configuration still uses the development key; it must not be represented as final release signing.
+Release signing is not set up. The release build is signed with the development key, so it must not be represented as final release signing. Create your own keystore and `key.properties`, keep both out of git, and ship an App Bundle.
 
 ## Privacy
 
-SQLCipher encrypts the database. A random database key is encrypted with a PIN-derived Argon2id key, with the envelope protected by Android Keystore-backed secure storage. Optional strong biometric access uses a separate authentication-bound namespace and requires fresh authentication for each operation. No release internet permission, backend, analytics or wearable integration. Automatic Android backup and device-transfer extraction are disabled. Generic reminders contain no health details.
+SQLCipher encrypts the database with a random key. With the optional app lock off, the key is held in Android Keystore-backed secure storage. With it on, the key is wrapped with a PIN-derived Argon2id key. Optional strong biometric access uses a separate authentication-bound namespace and requires fresh authentication for each operation. No release internet permission, backend, analytics or wearable integration. Automatic Android backup and device-transfer extraction are disabled. Reminders use neutral wording by default ("A gentle reminder"). Full details are in `docs/PRIVACY_SECURITY.md`.
 
 PIN retry delays are an application-level defense, not a guarantee against a compromised/rooted OS. Screenshot blocking cannot prevent an external camera. Losing access to a development installation without a backup can lose its data.
 
 ## Clinical limitations
 
-Forecast ranges are configurable engineering heuristics, not calibrated probabilities. They are not contraception or diagnosis. Sparse data stays low-confidence and highly variable histories can suppress estimates. Medical thresholds and educational content require clinician review before clinical claims can be made. Real-device acceptance is pending.
+Estimate ranges are documented engineering heuristics (`docs/PREDICTION_METHOD.md`), not calibrated probabilities. They are not contraception or diagnosis. Sparse data stays low-confidence and highly variable histories can suppress estimates. Medical thresholds and educational content require clinician review before clinical claims can be made. Real-device acceptance is pending.
