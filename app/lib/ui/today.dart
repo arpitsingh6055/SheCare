@@ -151,7 +151,7 @@ class _NextPeriod extends StatelessWidget {
                 children: [
                   if (e != null)
                     EstimateTag(label: switch (e.basis) {
-                      Basis.typical => 'Based on a typical 28-day cycle',
+                      Basis.typical => 'Based on a typical $defaultCycleLength-day cycle',
                       Basis.early => 'Based on ${e.usedCycles} cycle${e.usedCycles == 1 ? '' : 's'}',
                       Basis.personal => 'Based on your last ${e.usedCycles} cycles',
                     }),
@@ -245,9 +245,11 @@ class EstimateExplainer extends StatelessWidget {
       if (e == null && !s.paused && s.status != Status.empty)
         'Your recent cycle lengths range from ${used.map((c) => c.length).reduce((a, b) => a < b ? a : b)} to ${used.map((c) => c.length).reduce((a, b) => a > b ? a : b)} days. When they spread more than $withholdSpread days apart, no single date is shown.',
       if (e != null && e.basis == Basis.typical)
-        'You haven\'t logged two period starts yet, so this uses a typical 28-day cycle with a wide range (±5 days). It becomes personal as you log.',
-      if (e != null && e.basis != Basis.typical)
-        'Your next period is estimated from the middle value (median) of your last ${e.usedCycles} cycle length${e.usedCycles == 1 ? '' : 's'}: ${e.cycleLength} days. The range reflects how much those cycles varied${e.basis == Basis.early ? ', and is wider until there are 3 cycles' : ''}.',
+        'You haven\'t logged two period starts yet, so this uses a typical $defaultCycleLength-day cycle with a wide range (±$noHistoryHalfWidth days). It becomes personal as you log.',
+      if (e != null && e.basis == Basis.personal)
+        'Your next period is estimated from the middle value (median) of your last ${e.usedCycles} cycle lengths: ${e.cycleLength} days. The range reflects how much those cycles varied.',
+      if (e != null && e.basis == Basis.early)
+        'With ${e.usedCycles == 1 ? 'one cycle' : 'two cycles'} logged, your ${e.usedCycles == 1 ? 'cycle length' : 'middle cycle length'} (${e.recentMedian} days) is pulled a little toward the typical ${populationMeanCycle.toStringAsFixed(1)} days, giving ${e.cycleLength} days. In real cycle data this made early estimates more accurate. The range is wider until there are 3 cycles.',
       if (e != null && e.spread == Spread.varied || e?.spread == Spread.veryVaried)
         'Your recorded cycle lengths have varied by ${e!.longest! - e.shortest!} days, so the range is wider.',
       if (scope.showFertility)

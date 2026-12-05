@@ -10,7 +10,7 @@ No account. No cloud. No ads or tracking. The app doesn't even ask Android for i
 ![Flutter 3.47](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)
 ![Internet permission: none](https://img.shields.io/badge/internet%20permission-none-A14E3B)
 ![Database: SQLCipher AES-256](https://img.shields.io/badge/database-SQLCipher%20AES--256-5B6E58)
-![Tests: 82 passing](https://img.shields.io/badge/tests-82%20passing-2E7D32)
+![Tests: 86 passing](https://img.shields.io/badge/tests-86%20passing-2E7D32)
 ![Status: MVP](https://img.shields.io/badge/status-MVP%2C%20not%20released-8A6D3B)
 
 <img src="docs/images/hero.png" alt="SheCare screens: Today with cycle day 16 and an estimated range, the calendar with recorded, estimated and fertile days, Insights with cycle lengths, and the PIN lock" width="100%">
@@ -77,7 +77,7 @@ is too irregular to give a fair guess.
 ### Architecture
 
 Everything runs in one process on the phone. The cycle engine is pure Dart with no I/O, so all
-82 unit and widget tests run without a device.
+86 unit and widget tests run without a device.
 
 ```mermaid
 flowchart LR
@@ -133,8 +133,12 @@ restoring a backup with its recovery key.
 
 ### How the next period is estimated
 
-This is a calendar method. It uses only the user's own records: no population data and no
-temperature or LH readings. The full specification, with the reasoning and a test list, is in
+This is a calendar method. On the phone it uses only the user's own records: no temperature or
+LH readings, and nothing is sent anywhere. Its constants were fitted and checked on real cycle
+data: 1,649 cycles from 159 women in a Marquette University study, each cycle predicted only from
+that woman's earlier cycles. The analysis is reproducible with
+[`tools/prediction_research/evaluate.py`](tools/prediction_research/evaluate.py), and its output
+is in [`RESULTS.md`](tools/prediction_research/RESULTS.md). The full specification is in
 [`docs/PREDICTION_METHOD.md`](docs/PREDICTION_METHOD.md).
 
 ```mermaid
@@ -145,13 +149,19 @@ flowchart TD
     U -- "No" --> KEEP["Kept in history<br/>with the reason it wasn't used"]
     U -- "Yes" --> WIN["Window = your last 6 usable cycles"]
     WIN --> N{"How many?"}
-    N -- "0" --> D0["28 days, range ±5<br/>'Based on a typical 28-day cycle'"]
-    N -- "1 or 2" --> D1["Median length,<br/>range ± half the spread, at least 4 days"]
+    N -- "0" --> D0["29 days, range ±5<br/>'Based on a typical 29-day cycle'"]
+    N -- "1 or 2" --> D1["Median pulled slightly toward 29.3 days.<br/>1 cycle: ±4. 2 cycles: round(2.5 + 0.2 × spread)"]
     N -- "3 or more" --> SP{"Spread over 20 days?"}
     SP -- "Yes" --> NO["No date is shown,<br/>and the app says why"]
-    SP -- "No" --> D3["Median length,<br/>range ± half the spread, 2 to 10 days"]
-    D0 & D1 & D3 --> OUT["Expected start = latest start + median<br/>Fertile window = earliest − 19 to latest − 14"]
+    SP -- "No" --> D3["Median length. Range round(base + 0.2 × spread),<br/>base 2.0 for 3–5 cycles, 1.5 for 6, kept to 2–10 days"]
+    D0 & D1 & D3 --> OUT["Expected start = latest start + length<br/>Fertile window = earliest − 19 to latest − 14"]
 ```
+
+On the real data about 80% of next periods start inside the range shown (81% when the widths
+are fitted on some women and tested on others), and the typical miss is 2.3 days. A calendar
+method can't do much better: about 70% of the remaining squared error is plain
+month-to-month variation within each woman (within-woman variance 7.5 days², against a squared
+error of 10.7 days²).
 
 **Worked example.** I reproduced this with the real engine, and it matches the screenshots above.
 
@@ -159,7 +169,7 @@ flowchart TD
 |---|---|
 | Period starts | Aug 26, Sep 24, Oct 23, Nov 20 (5-day periods) |
 | Cycles | 29, 29, 28 days, so 3 usable cycles |
-| Median | 29 days. The spread is 1 day, so the range is clamped up to ±2. |
+| Median | 29 days. The spread is 1 day, so the range is round(2.0 + 0.2 × 1) = ±2. |
 | Expected start | Nov 20 + 29 = **Dec 19**, shown as **Dec 17 – Dec 21** |
 | On Dec 5 | Cycle day 16, "Next period in about 14 days", "Based on your last 3 cycles" |
 | Fertile window | Dec 17 − 19 = **Nov 28** to Dec 21 − 14 = **Dec 7**. Ovulation estimated **Dec 5**. |
@@ -167,9 +177,11 @@ flowchart TD
 With cycles of 22, 43, 26 and 50 days, the spread is 28 days, which is over 20. The app then
 shows *"No estimate right now"* and explains that a single date wouldn't be honest.
 
-**Why a median of the last 6 cycles?** One odd cycle (illness, travel, a forgotten log) pulls a
-mean far more than a median. A rolling window follows slow change, such as adolescence or
-perimenopause, without being pinned to years of old history.
+**Why a median of the last 6 cycles?** On clean research data the mean and the median are
+equally accurate. But real users sometimes miss logging a period, which merges two cycles into
+one. When 10% of logs were dropped at random, the mean's typical error rose from 2.28 to 3.39
+days and the median's only from 2.30 to 2.63. A rolling window follows slow change, such as
+adolescence or perimenopause, and using more than 6 cycles didn't help.
 
 ### What Today shows
 
@@ -219,7 +231,7 @@ What changed, measured:
 | Release APK for a typical phone | 72.3 MB universal APK | **11.2 MB** arm64 APK |
 | Tabs | 4 (Home, Log, Calendar, Insights) | 3 (Today, Calendar, Insights) |
 | PIN | Mandatory, 6–12 digits, then tap Unlock | Optional, 4–12 digits, opens on the last digit |
-| Automated tests | 23 unit and widget tests, 1 on-device | 82 unit and widget tests, 2 on-device |
+| Automated tests | 23 unit and widget tests, 1 on-device | 86 unit and widget tests, 2 on-device |
 
 ## Project status
 
@@ -249,7 +261,7 @@ newer.
 cd app
 flutter pub get
 flutter analyze
-flutter test                 # 82 unit and widget tests, no device needed
+flutter test                 # 86 unit and widget tests, no device needed
 flutter run                  # debug build on a connected phone or emulator
 ```
 
@@ -314,7 +326,7 @@ app/
     main.dart              app shell, onboarding, settings
     ui/                    Today, Calendar, Insights, sheets, lock pad, design tokens
   android/app/src/main/kotlin/   alarms, FLAG_SECURE, launcher alias, file picker
-  test/                    82 unit and widget tests
+  test/                    86 unit and widget tests
   integration_test/        on-device vault and UI tests
 docs/                      product review, prediction method, privacy, verification, screenshots
 design/mockups/, AVELA_PRD.md   original design direction and requirements
@@ -325,7 +337,7 @@ tools/                     Windows build and check scripts
 
 | Suite | Tests | Covers |
 |---|---:|---|
-| `cycle_engine_test.dart` | 28 | Regular, short, long, outlier, drifting and irregular histories; ranges; withholding; fertile window |
+| `cycle_engine_test.dart` | 32 | Regular, short, long, outlier, drifting and irregular histories; ranges; withholding; fertile window |
 | `period_actions_test.dart` | 19 | Start, end, edit and delete rules, overlap checks, moving a start earlier, repairing old data |
 | `widget_test.dart` | 9 | Empty state, between periods, on period, 2× text with dark theme, the lock pad |
 | `prediction_test.dart` | 6 | The older forecast in `domain.dart`: ranges, sparse and irregular histories, leap days, exclusions |

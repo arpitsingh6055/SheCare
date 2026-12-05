@@ -14,8 +14,46 @@ import 'domain.dart';
 const bleedingFlows = {'Light', 'Medium', 'Heavy'};
 
 /// Default assumptions used until personal history exists.
-const defaultCycleLength = 28;
+///
+/// The constants below were fitted and checked on real cycle data: 1,649
+/// cycles from 159 women in the Marquette University study (Fehring, 2012).
+/// The analysis, and every number quoted in these comments, is reproduced by
+/// tools/prediction_research/evaluate.py. See docs/PREDICTION_METHOD.md.
+///
+/// Typical length of a first cycle. In the data the median is 29 days (mean
+/// 29.3, the same as 612,613 app-recorded cycles in Bull et al. 2019); only
+/// 14% of cycles are exactly 28 days.
+const defaultCycleLength = 29;
+
+/// Days from estimated ovulation to the next period. The median measured
+/// value in the data (LH monitor) is 14.
 const defaultLutealDays = 14;
+
+/// With one or two cycles, the personal median is pulled toward this
+/// population mean, which counts as [priorWeight] of a cycle. This cut the
+/// error of those early estimates from 2.55 to 2.37 days without hurting
+/// people with consistently short cycles. From three cycles on it isn't used.
+const populationMeanCycle = 29.3;
+const priorWeight = 0.5;
+
+/// Range half-widths, in days, calibrated so that about 80% of next periods
+/// start inside the range shown (81% in cross-validation by woman):
+/// no cycles yet: ±5. One cycle: ±4. Two or more:
+/// round(base + [spreadSlope] × spread), kept between 2 and 10, where spread
+/// is the longest minus the shortest recent cycle.
+const noHistoryHalfWidth = 5;
+const oneCycleHalfWidth = 4;
+const spreadSlope = 0.2;
+const minHalfWidth = 2;
+const maxHalfWidth = 10;
+
+/// The base of the half-width shrinks as history grows, because a spread
+/// measured on few cycles underestimates how much cycles really vary.
+double halfWidthBase(int cycles) => cycles == 2
+    ? 2.5
+    : cycles < 6
+    ? 2.0
+    : 1.5;
 
 /// Cycle lengths outside this range are kept in history but not used for
 /// estimates, because they most often mean a missing or extra start record.
@@ -65,7 +103,7 @@ class CycleRecord {
 }
 
 enum Basis {
-  /// No completed cycle yet: estimate uses the 28-day default.
+  /// No completed cycle yet: estimate uses the [defaultCycleLength] default.
   typical,
 
   /// One or two usable cycles: personal but wide.
@@ -82,8 +120,12 @@ class Estimate {
   final DateTime expected;
   final DateTime earliest, latest;
 
-  /// Cycle length the estimate is based on (median of recent usable cycles).
+  /// Cycle length the estimate uses. From 3 cycles on it is the median of
+  /// recent usable cycles; with 1–2 it is pulled toward [populationMeanCycle].
   final int cycleLength;
+
+  /// Median of the recent usable cycles, null with no history.
+  final int? recentMedian;
   final Basis basis;
   final Spread spread;
   final int usedCycles;
@@ -100,6 +142,7 @@ class Estimate {
     required this.usedCycles,
     this.shortest,
     this.longest,
+    this.recentMedian,
   });
 
   /// Estimated ovulation: 14 days before the expected start (calendar
@@ -126,6 +169,7 @@ class Estimate {
       usedCycles: usedCycles,
       shortest: shortest,
       longest: longest,
+      recentMedian: recentMedian,
     );
   }
 }
@@ -286,27 +330,39 @@ int _median(List<int> values) {
 
 /// Next-period estimate from the latest start and recent usable cycles.
 ///
-/// * Length = median of the last [rollingWindow] usable cycles (28 if none).
-/// * Range half-width: 5 days with no history; at least 4 with one or two
-///   cycles; otherwise half the spread between the shortest and longest recent
-///   cycle, clamped to 2–10 days.
+/// * Length: [defaultCycleLength] with no history. With 1–2 cycles, the median
+///   pulled toward [populationMeanCycle]. From 3 cycles, the median of the
+///   last [rollingWindow] usable cycles. The median is kept over the mean
+///   because a missed period log (two cycles merged into one) moves it far
+///   less: with 10% missed logs the mean's error rose to 3.39 days and the
+///   median's to 2.63.
+/// * Range half-width: see [noHistoryHalfWidth] and [halfWidthBase].
 /// * Returns null when 3+ cycles spread more than [withholdSpread] days.
 Estimate? estimateNext(DateTime lastStart, List<CycleRecord> cycles) {
   final recent = cycles.where((c) => c.used).toList()
     ..sort((a, b) => b.start.compareTo(a.start));
   final window = recent.take(rollingWindow).map((c) => c.length).toList();
   final n = window.length;
-  final length = n == 0 ? defaultCycleLength : _median(window);
+  final median = n == 0 ? null : _median(window);
+  final int length;
+  if (median == null) {
+    length = defaultCycleLength;
+  } else if (n < 3) {
+    length = ((n * median + priorWeight * populationMeanCycle) / (n + priorWeight)).round();
+  } else {
+    length = median;
+  }
   final shortest = n == 0 ? null : window.reduce(math.min);
   final longest = n == 0 ? null : window.reduce(math.max);
   final spreadDays = n == 0 ? 0 : longest! - shortest!;
   if (n >= 3 && spreadDays > withholdSpread) return null;
-  int half;
+  final int half;
   if (n == 0) {
-    half = 5;
+    half = noHistoryHalfWidth;
+  } else if (n == 1) {
+    half = oneCycleHalfWidth;
   } else {
-    half = ((spreadDays + 1) ~/ 2).clamp(2, 10);
-    if (n < 3) half = math.max(half, 4);
+    half = (halfWidthBase(n) + spreadSlope * spreadDays).round().clamp(minHalfWidth, maxHalfWidth);
   }
   final expected = day(lastStart).add(Duration(days: length));
   return Estimate(
@@ -325,6 +381,7 @@ Estimate? estimateNext(DateTime lastStart, List<CycleRecord> cycles) {
     usedCycles: n,
     shortest: shortest,
     longest: longest,
+    recentMedian: median,
   );
 }
 

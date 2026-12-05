@@ -42,8 +42,8 @@ void main() {
     ]));
     expect(find.text('CYCLE DAY'), findsOneWidget);
     expect(find.text('13'), findsOneWidget);
-    expect(find.textContaining('Next period in about 16 days'), findsOneWidget);
-    expect(find.textContaining('typical 28-day cycle'), findsOneWidget);
+    expect(find.textContaining('Next period in about 17 days'), findsOneWidget);
+    expect(find.textContaining('typical 29-day cycle'), findsOneWidget);
     expect(find.text('Log period'), findsOneWidget);
   });
 

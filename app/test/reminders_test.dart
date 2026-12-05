@@ -15,8 +15,9 @@ List<DailyLog> starts(List<DateTime> days) => [
 ];
 
 void main() {
-  // Two 28-day cycles: last start Mar 1, expected Mar 29, range Mar 25–Apr 2
-  // (±4 with fewer than 3 cycles), fertile window from Mar 6.
+  // Two 28-day cycles: last start Mar 1, expected Mar 29 ((56 + 14.65) / 2.5
+  // rounds to 28), range Mar 26–Apr 1 (±3 for two cycles with no spread),
+  // fertile window from Mar 7.
   final logs = starts([d(2026, 1, 4), d(2026, 2, 1), d(2026, 3, 1)]);
   const all = ReminderPrefs(period: true, fertile: true, late: true);
 

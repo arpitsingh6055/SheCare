@@ -1,5 +1,6 @@
 // Synthetic-history tests for the cycle engine. Every expected value here is
-// worked out by hand from docs/PREDICTION_METHOD.md.
+// worked out by hand from docs/PREDICTION_METHOD.md. The constants they check
+// were fitted on real cycle data by tools/prediction_research/evaluate.py.
 
 import 'package:avela/cycle_engine.dart';
 import 'package:avela/domain.dart';
@@ -121,15 +122,40 @@ void main() {
   });
 
   group('estimates', () {
-    test('no history: 28-day default with a ±5 day range', () {
+    test('no history: 29-day default with a ±5 day range', () {
       final e = estimateNext(d(2026, 1, 1), const [])!;
       expect(e.basis, Basis.typical);
-      expect(e.expected, d(2026, 1, 29));
-      expect(e.earliest, d(2026, 1, 24));
-      expect(e.latest, d(2026, 2, 3));
-      expect(e.ovulation, d(2026, 1, 15));
-      expect(e.fertileStart, d(2026, 1, 5)); // earliest - 19
-      expect(e.fertileEnd, d(2026, 1, 20)); // latest - 14
+      expect(e.cycleLength, 29);
+      expect(e.recentMedian, isNull);
+      expect(e.expected, d(2026, 1, 30));
+      expect(e.earliest, d(2026, 1, 25));
+      expect(e.latest, d(2026, 2, 4));
+      expect(e.ovulation, d(2026, 1, 16));
+      expect(e.fertileStart, d(2026, 1, 6)); // earliest - 19
+      expect(e.fertileEnd, d(2026, 1, 21)); // latest - 14
+    });
+
+    test('README worked example: 29, 29, 28-day cycles', () {
+      final logs = [
+        for (final s in [d(2026, 8, 26), d(2026, 9, 24), d(2026, 10, 23), d(2026, 11, 20)])
+          for (var k = 0; k < 5; k++)
+            DailyLog(
+              date: dateKey(s.add(Duration(days: k))),
+              flow: 'Medium',
+              periodStart: k == 0,
+              periodEnd: k == 4,
+            ),
+      ];
+      final s = cycleState(logs, d(2026, 12, 5));
+      final e = s.estimate!;
+      expect(e.cycleLength, 29);
+      expect(e.expected, d(2026, 12, 19));
+      expect(e.earliest, d(2026, 12, 17)); // round(2.0 + 0.2 × 1) = 2
+      expect(e.latest, d(2026, 12, 21));
+      expect(e.ovulation, d(2026, 12, 5));
+      expect(e.fertileStart, d(2026, 11, 28));
+      expect(e.fertileEnd, d(2026, 12, 7));
+      expect(s.cycleDay, 16);
     });
 
     test('regular 28-day cycles', () {
@@ -159,9 +185,26 @@ void main() {
     test('median resists a single outlier better than the mean', () {
       final e = estimateNext(d(2026, 1, 1), _used([28, 28, 28, 28, 45]))!;
       expect(e.cycleLength, 28);
-      // Spread is still shown honestly: 45-28 = 17 → half-width 9.
-      expect(e.latest.difference(e.expected).inDays, 9);
+      // Spread is still shown honestly: 45-28 = 17, 5 cycles → round(2.0 + 3.4) = 5.
+      expect(e.latest.difference(e.expected).inDays, 5);
       expect(e.spread, Spread.veryVaried);
+    });
+
+    test('range half-width grows with spread and shrinks with more history', () {
+      // 3 cycles, spread 10 → round(2.0 + 2.0) = 4.
+      final three = estimateNext(d(2026, 1, 1), _used([25, 30, 35]))!;
+      expect(three.cycleLength, 30);
+      expect(three.latest.difference(three.expected).inDays, 4);
+      // 6 cycles, spread 10 → round(1.5 + 2.0) = 4 (3.5 rounds up).
+      final six = estimateNext(d(2026, 1, 1), _used([25, 35, 25, 35, 25, 35]))!;
+      expect(six.cycleLength, 30);
+      expect(six.latest.difference(six.expected).inDays, 4);
+      // 6 cycles, spread 2 → round(1.5 + 0.4) = 2.
+      final tight = estimateNext(d(2026, 1, 1), _used([28, 30, 28, 30, 28, 30]))!;
+      expect(tight.latest.difference(tight.expected).inDays, 2);
+      // 3 cycles, spread 20 (not withheld) → round(2.0 + 4.0) = 6.
+      final wide = estimateNext(d(2026, 1, 1), _used([25, 45, 30]))!;
+      expect(wide.latest.difference(wide.expected).inDays, 6);
     });
 
     test('gradually lengthening cycles follow the recent window', () {
@@ -174,11 +217,34 @@ void main() {
       expect(e.usedCycles, 6);
     });
 
-    test('one or two cycles: personal length, at least ±4 days', () {
+    test('one cycle: ±4 days, pulled a little toward 29.3 days', () {
       final e = estimateNext(d(2026, 1, 1), _used([30]))!;
       expect(e.basis, Basis.early);
-      expect(e.cycleLength, 30);
+      expect(e.recentMedian, 30);
+      expect(e.cycleLength, 30); // (30 + 0.5 × 29.3) / 1.5 = 29.77 → 30
       expect(e.expected.difference(e.earliest).inDays, 4);
+      final short = estimateNext(d(2026, 1, 1), _used([24]))!;
+      expect(short.recentMedian, 24);
+      expect(short.cycleLength, 26); // (24 + 14.65) / 1.5 = 25.77 → 26
+      final long = estimateNext(d(2026, 1, 1), _used([36]))!;
+      expect(long.cycleLength, 34); // (36 + 14.65) / 1.5 = 33.77 → 34
+    });
+
+    test('two cycles: lighter pull, range from their spread', () {
+      final e = estimateNext(d(2026, 1, 1), _used([27, 31]))!;
+      expect(e.recentMedian, 29);
+      expect(e.cycleLength, 29); // (2 × 29 + 14.65) / 2.5 = 29.06 → 29
+      // round(2.5 + 0.2 × 4) = 3
+      expect(e.expected.difference(e.earliest).inDays, 3);
+      final same = estimateNext(d(2026, 1, 1), _used([24, 24]))!;
+      expect(same.cycleLength, 25); // (48 + 14.65) / 2.5 = 25.06 → 25
+      expect(same.expected.difference(same.earliest).inDays, 3); // round(2.5) = 3
+    });
+
+    test('from three cycles the median is used as is', () {
+      final e = estimateNext(d(2026, 1, 1), _used([24, 24, 24]))!;
+      expect(e.basis, Basis.personal);
+      expect(e.cycleLength, 24);
     });
 
     test('highly variable history withholds the estimate', () {
