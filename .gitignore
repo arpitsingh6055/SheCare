@@ -1,0 +1,13 @@
+.tooling/
+**/build/
+**/.dart_tool/
+**/local.properties
+**/key.properties
+**/*.jks
+**/*.keystore
+*.log
+
+# Local-only working material (not part of the app)
+/tmp/
+/Kreyato_Submission.zip
+/source_playbook.txt

@@ -1,0 +1,335 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:sqflite_sqlcipher/sqflite.dart';
+
+import 'domain.dart';
+import 'backup.dart';
+
+List<int> randomBytes(int n) {
+  final r = Random.secure();
+  return List.generate(n, (_) => r.nextInt(256));
+}
+
+Future<List<int>> derivePin(Map<String, String> input) async =>
+    (await Argon2id(
+          parallelism: 1,
+          memory: 19456,
+          iterations: 2,
+          hashLength: 32,
+        ).deriveKey(
+          secretKey: SecretKey(utf8.encode(input['pin']!)),
+          nonce: base64Decode(input['salt']!),
+        ))
+        .extractBytes();
+
+class Vault {
+  final storage = const FlutterSecureStorage(
+    aOptions: AndroidOptions(
+      resetOnError: false,
+      storageNamespace: 'avela_pin',
+    ),
+  );
+  final biometric = const FlutterSecureStorage(
+    aOptions: AndroidOptions.biometric(
+      resetOnError: false,
+      storageNamespace: 'avela_biometric',
+      enforceBiometrics: true,
+      requireBiometricsPerOperation: true,
+      biometricType: AndroidBiometricType.strongBiometricOnly,
+      biometricPromptTitle: 'Unlock Avela',
+    ),
+  );
+  Database? _db;
+  String? _key;
+  String _dbName = 'avela.db';
+  int _generation = 0;
+  bool get isOpen => _db != null;
+  Future<bool> exists() async => await storage.containsKey(key: 'envelope');
+  Future<void> create(String pin) async {
+    final generation = _generation;
+    if (await exists()) throw StateError('Vault already exists');
+    if (!RegExp(r'^\d{6,12}$').hasMatch(pin)) {
+      throw ArgumentError('Use 6–12 digits');
+    }
+    final salt = base64Encode(randomBytes(16));
+    final key = base64Encode(randomBytes(32));
+    final derived = await compute(derivePin, {'pin': pin, 'salt': salt});
+    final box = await AesGcm.with256bits().encrypt(
+      utf8.encode(key),
+      secretKey: SecretKey(derived),
+    );
+    await storage.write(
+      key: 'envelope',
+      value: jsonEncode({
+        'salt': salt,
+        'box': base64Encode(box.concatenation()),
+      }),
+    );
+    await _open(key);
+    if (generation != _generation) {
+      await lock();
+      throw StateError('Your space was created. Unlock to continue.');
+    }
+  }
+
+  Future<void> unlock(String pin) async {
+    final generation = _generation;
+    final until =
+        int.tryParse(await storage.read(key: 'retryAfter') ?? '0') ?? 0;
+    if (DateTime.now().millisecondsSinceEpoch < until) {
+      throw StateError('Please wait before trying again');
+    }
+    final envelope = jsonDecode(
+      (await storage.read(key: 'envelope'))!,
+    ) as Map<String, dynamic>;
+    final derived = await compute(derivePin, {
+      'pin': pin,
+      'salt': envelope['salt'] as String,
+    });
+    String key;
+    try {
+      key = utf8.decode(
+        await AesGcm.with256bits().decrypt(
+          SecretBox.fromConcatenation(
+            base64Decode(envelope['box'] as String),
+            nonceLength: 12,
+            macLength: 16,
+          ),
+          secretKey: SecretKey(derived),
+        ),
+      );
+    } on SecretBoxAuthenticationError {
+      final attempts =
+          (int.tryParse(await storage.read(key: 'attempts') ?? '0') ?? 0) + 1;
+      await storage.write(key: 'attempts', value: '$attempts');
+      if (attempts >= 3) {
+        await storage.write(
+          key: 'retryAfter',
+          value:
+              '${DateTime.now().millisecondsSinceEpoch + min(300, 5 * (1 << min(attempts - 3, 6))) * 1000}',
+        );
+      }
+      throw StateError(
+        'Incorrect PIN. Repeated attempts require a short wait.',
+      );
+    }
+    if (generation != _generation) throw StateError('App locked. Try again.');
+    await _open(key);
+    if (generation != _generation) {
+      await lock();
+      throw StateError('App locked');
+    }
+    await storage.delete(key: 'attempts');
+    await storage.delete(key: 'retryAfter');
+  }
+
+  Future<void> _open(String key) async {
+    final envelope = jsonDecode(
+      (await storage.read(key: 'envelope'))!,
+    ) as Map<String, dynamic>;
+    _dbName = envelope['database'] as String? ?? 'avela.db';
+    _db = await openDatabase(
+      '${await getDatabasesPath()}/$_dbName',
+      password: key,
+      version: 1,
+      onCreate: (db, version) async {
+        await db.execute(
+          'CREATE TABLE logs(date TEXT PRIMARY KEY, body TEXT NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE settings(name TEXT PRIMARY KEY, body TEXT NOT NULL)',
+        );
+      },
+    );
+    _key = key;
+  }
+
+  Future<void> lock() async {
+    _generation++;
+    final db = _db;
+    _db = null;
+    _key = null;
+    await db?.close();
+  }
+
+  Future<void> enableBiometric(bool value) async {
+    if (value) {
+      if (_key == null) throw StateError('Unlock first');
+      await biometric.write(key: 'databaseKey', value: _key!);
+      await storage.write(key: 'bioEnabled', value: 'yes');
+    } else {
+      await biometric.delete(key: 'databaseKey');
+      await storage.delete(key: 'bioEnabled');
+    }
+  }
+
+  Future<bool> hasBiometric() async =>
+      await storage.read(key: 'bioEnabled') == 'yes';
+  Future<void> unlockBiometric() async {
+    final key = await biometric.read(key: 'databaseKey');
+    if (key == null) throw StateError('Use your app PIN');
+    await _open(key);
+  }
+
+  Future<List<DailyLog>> logs() async =>
+      (await _db!.query('logs', orderBy: 'date DESC'))
+          .map(
+            (r) => DailyLog.fromJson(
+              jsonDecode(r['body'] as String) as Map<String, dynamic>,
+            ),
+          )
+          .toList();
+  Future<void> save(DailyLog log) async {
+    if (log.pain < 0 ||
+        log.pain > 10 ||
+        civilDate(log.date).isAfter(day(DateTime.now()))) {
+      throw ArgumentError('Invalid log');
+    }
+    await _db!.insert('logs', {
+      'date': log.date,
+      'body': jsonEncode(log.toJson()),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> delete(String date) async {
+    await _db!.delete('logs', where: 'date = ?', whereArgs: [date]);
+  }
+
+  Future<Map<String, dynamic>> settings() async => {
+    for (final row in await _db!.query('settings'))
+      row['name'] as String: jsonDecode(row['body'] as String),
+  };
+  Future<void> set(String name, dynamic value) async {
+    await _db!.insert('settings', {
+      'name': name,
+      'body': jsonEncode(value),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<Map<String, dynamic>> snapshot() async => _db!.transaction(
+    (tx) async => {
+      'schema': 1,
+      'created': DateTime.now().toUtc().toIso8601String(),
+      'logs': (await tx.query(
+        'logs',
+        orderBy: 'date',
+      )).map((r) => jsonDecode(r['body'] as String)).toList(),
+      'settings': {
+        for (final r in await tx.query('settings'))
+          if (r['name'] != 'backupKey')
+            r['name'] as String: jsonDecode(r['body'] as String),
+      },
+    },
+  );
+  Future<void> restore(Map<String, dynamic> payload) async {
+    BackupCodec.validate(payload);
+    final s = BackupCodec.restoredSettings(payload['settings'] as Map);
+    // One encrypted SQLite transaction: interruption rolls back the replacement.
+    await _db!.transaction((tx) async {
+      await tx.delete('logs');
+      await tx.delete('settings');
+      for (final row in payload['logs'] as List) {
+        await tx.insert('logs', {'date': row['date'], 'body': jsonEncode(row)});
+      }
+      for (final e in s.entries) {
+        await tx.insert('settings', {
+          'name': e.key,
+          'body': jsonEncode(e.value),
+        });
+      }
+    });
+    if (await hasBiometric()) await enableBiometric(false);
+  }
+
+  Future<void> erase() async {
+    await lock();
+    await deleteDatabase('${await getDatabasesPath()}/$_dbName');
+    if (await hasBiometric()) {
+      try {
+        await biometric.delete(key: 'databaseKey');
+      } catch (_) {
+        /* The database file has been deleted even if a biometric key is invalidated. */
+      }
+    }
+    await storage.deleteAll();
+  }
+
+  Future<void> recover(Map<String, dynamic> payload, String pin) async {
+    BackupCodec.validate(payload);
+    if (!RegExp(r'^\d{6,12}$').hasMatch(pin)) {
+      throw ArgumentError('Invalid PIN');
+    }
+    final generation = _generation;
+    final previous = await storage.read(key: 'envelope');
+    final oldName = previous == null
+        ? 'avela.db'
+        : (jsonDecode(previous)['database'] as String? ?? 'avela.db');
+    final newName = 'avela-${DateTime.now().microsecondsSinceEpoch}.db';
+    final folder = await getDatabasesPath();
+    final newKey = base64Encode(randomBytes(32));
+    final salt = base64Encode(randomBytes(16));
+    final derived = await compute(derivePin, {'pin': pin, 'salt': salt});
+    final box = await AesGcm.with256bits().encrypt(
+      utf8.encode(newKey),
+      secretKey: SecretKey(derived),
+    );
+    final fresh = await openDatabase(
+      '$folder/$newName',
+      password: newKey,
+      version: 1,
+      onCreate: (db, _) async {
+        await db.execute(
+          'CREATE TABLE logs(date TEXT PRIMARY KEY, body TEXT NOT NULL)',
+        );
+        await db.execute(
+          'CREATE TABLE settings(name TEXT PRIMARY KEY, body TEXT NOT NULL)',
+        );
+      },
+    );
+    try {
+      await fresh.transaction((tx) async {
+        for (final row in payload['logs'] as List) {
+          await tx.insert('logs', {
+            'date': row['date'],
+            'body': jsonEncode(row),
+          });
+        }
+        for (final e in BackupCodec.restoredSettings(
+          payload['settings'] as Map,
+        ).entries) {
+          await tx.insert('settings', {
+            'name': e.key,
+            'body': jsonEncode(e.value),
+          });
+        }
+      });
+      // Commit only after the replacement database is complete. The old envelope
+      // remains usable if validation, derivation or population fails.
+      await storage.write(
+        key: 'envelope',
+        value: jsonEncode({
+          'salt': salt,
+          'box': base64Encode(box.concatenation()),
+          'database': newName,
+        }),
+      );
+    } catch (_) {
+      await fresh.close();
+      await deleteDatabase('$folder/$newName');
+      rethrow;
+    }
+    await _db?.close();
+    _db = fresh;
+    _key = newKey;
+    _dbName = newName;
+    await storage.delete(key: 'bioEnabled');
+    await storage.delete(key: 'attempts');
+    await storage.delete(key: 'retryAfter');
+    await deleteDatabase('$folder/$oldName');
+    if (generation != _generation) await lock();
+  }
+}
