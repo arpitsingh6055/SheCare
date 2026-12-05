@@ -28,12 +28,26 @@ class MainActivity : FlutterFragmentActivity() {
                     pm.setComponentEnabledSetting(android.content.ComponentName(this,"$packageName.$disable"),android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,android.content.pm.PackageManager.DONT_KILL_APP)
                     result.success(null)
                 }
-                "reminder" -> {
-                    val enabled = call.argument<Boolean>("enabled") ?: false
-                    getSharedPreferences("reminder", MODE_PRIVATE).edit().putBoolean("enabled", enabled)
-                        .putInt("hour", call.argument<Int>("hour") ?: 20).putInt("minute", call.argument<Int>("minute") ?: 0).apply()
-                    if (enabled && android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 41)
+                "schedule" -> {
+                    @Suppress("UNCHECKED_CAST")
+                    val events = (call.argument<List<Map<String, String>>>("events") ?: emptyList())
+                    ReminderReceiver.save(this, call.argument<Int>("hour") ?: 9, call.argument<Int>("minute") ?: 0,
+                        call.argument<Boolean>("daily") ?: false,
+                        call.argument<String>("dailyTitle") ?: ReminderReceiver.NEUTRAL_TITLE,
+                        call.argument<String>("dailyText") ?: ReminderReceiver.NEUTRAL_TEXT, events)
                     ReminderReceiver.schedule(this)
+                    result.success(null)
+                }
+                "notificationPermission" -> {
+                    if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 41)
+                        result.success(false)
+                    } else result.success(true)
+                }
+                "reminder" -> {
+                    // Legacy call used when deleting all data: clear every reminder.
+                    ReminderReceiver.clear(this)
                     result.success(null)
                 }
                 "secure" -> {

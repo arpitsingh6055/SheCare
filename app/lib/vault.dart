@@ -48,7 +48,68 @@ class Vault {
   String _dbName = 'avela.db';
   int _generation = 0;
   bool get isOpen => _db != null;
-  Future<bool> exists() async => await storage.containsKey(key: 'envelope');
+  /// True once a private space exists, with or without an app PIN.
+  Future<bool> exists() async =>
+      await storage.containsKey(key: 'envelope') ||
+      await storage.containsKey(key: 'deviceKey');
+
+  /// True when the database key is wrapped by the app PIN (app lock on).
+  /// Without a PIN the key is held only in Android Keystore-backed storage, so
+  /// records are still encrypted at rest but anyone using the unlocked phone
+  /// can open the app.
+  Future<bool> hasPin() async => await storage.containsKey(key: 'envelope');
+
+  Future<String> _databaseName() async {
+    final envelope = await storage.read(key: 'envelope');
+    if (envelope != null) {
+      return (jsonDecode(envelope) as Map)['database'] as String? ?? 'avela.db';
+    }
+    final device = await storage.read(key: 'deviceKey');
+    if (device != null) {
+      return (jsonDecode(device) as Map)['database'] as String? ?? 'avela.db';
+    }
+    return 'avela.db';
+  }
+
+  /// Creates the encrypted space without an app PIN.
+  Future<void> createWithoutPin() async {
+    if (await exists()) throw StateError('Vault already exists');
+    final key = base64Encode(randomBytes(32));
+    await storage.write(key: 'deviceKey', value: jsonEncode({'key': key, 'database': 'avela.db'}));
+    await _open(key);
+  }
+
+  /// Opens the space when no app PIN is set.
+  Future<void> openWithoutPin() async {
+    final device = await storage.read(key: 'deviceKey');
+    if (device == null) throw StateError('Use your app PIN');
+    await _open((jsonDecode(device) as Map)['key'] as String);
+  }
+
+  Future<Map<String, String>> _wrap(String pin, String key, String database) async {
+    final salt = base64Encode(randomBytes(16));
+    final derived = await compute(derivePin, {'pin': pin, 'salt': salt});
+    final box = await AesGcm.with256bits().encrypt(utf8.encode(key), secretKey: SecretKey(derived));
+    return {'salt': salt, 'box': base64Encode(box.concatenation()), 'database': database};
+  }
+
+  /// Turns the app lock on, or changes the PIN. The space must be open.
+  Future<void> setPin(String pin) async {
+    if (_key == null) throw StateError('Unlock first');
+    if (!RegExp(r'^\d{6,12}$').hasMatch(pin)) throw ArgumentError('Use 6–12 digits');
+    await storage.write(key: 'envelope', value: jsonEncode(await _wrap(pin, _key!, _dbName)));
+    await storage.delete(key: 'deviceKey');
+    await storage.delete(key: 'attempts');
+    await storage.delete(key: 'retryAfter');
+  }
+
+  /// Turns the app lock off. Biometric unlock is switched off with it.
+  Future<void> removePin() async {
+    if (_key == null) throw StateError('Unlock first');
+    await storage.write(key: 'deviceKey', value: jsonEncode({'key': _key, 'database': _dbName}));
+    await storage.delete(key: 'envelope');
+    if (await hasBiometric()) await enableBiometric(false);
+  }
   Future<void> create(String pin) async {
     final generation = _generation;
     if (await exists()) throw StateError('Vault already exists');
@@ -128,10 +189,7 @@ class Vault {
   }
 
   Future<void> _open(String key) async {
-    final envelope = jsonDecode(
-      (await storage.read(key: 'envelope'))!,
-    ) as Map<String, dynamic>;
-    _dbName = envelope['database'] as String? ?? 'avela.db';
+    _dbName = await _databaseName();
     _db = await openDatabase(
       '${await getDatabasesPath()}/$_dbName',
       password: key,
@@ -264,10 +322,7 @@ class Vault {
       throw ArgumentError('Invalid PIN');
     }
     final generation = _generation;
-    final previous = await storage.read(key: 'envelope');
-    final oldName = previous == null
-        ? 'avela.db'
-        : (jsonDecode(previous)['database'] as String? ?? 'avela.db');
+    final oldName = await _databaseName();
     final newName = 'avela-${DateTime.now().microsecondsSinceEpoch}.db';
     final folder = await getDatabasesPath();
     final newKey = base64Encode(randomBytes(32));
@@ -326,6 +381,7 @@ class Vault {
     _db = fresh;
     _key = newKey;
     _dbName = newName;
+    await storage.delete(key: 'deviceKey');
     await storage.delete(key: 'bioEnabled');
     await storage.delete(key: 'attempts');
     await storage.delete(key: 'retryAfter');

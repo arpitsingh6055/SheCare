@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'cycle_engine.dart';
 import 'domain.dart';
-import 'health.dart';
 import 'vault.dart';
 
 const contexts = [
@@ -40,64 +40,28 @@ bool regularForecastAllowed(Map<String, dynamic> s) => ![
   'Postpartum / breastfeeding',
   'Pregnancy / pause',
 ].contains(s['context']);
+/// Whether calendar fertile-window estimates are shown. On by default, the
+/// user can turn it off, and it follows the forecast pause.
 bool fertilityAllowed(Map<String, dynamic> s) =>
-    s['adult'] == true && s['context'] == 'Natural cycles';
-String phaseLabel(
-  List<DailyLog> logs,
-  Map<String, dynamic> s,
-  Forecast? forecast,
-  DateTime now,
-) {
-  if (!fertilityAllowed(s)) return 'Your personal rhythm';
-  final current = logs.where((l) => l.date == dateKey(now));
-  if (current.any((l) => ['Light', 'Medium', 'Heavy'].contains(l.flow))) {
-    return 'Bleeding logged';
-  }
-  final range = fertilityRange(logs, s, forecast);
-  if (range == null || forecast!.stale(now)) return 'Phase uncertain';
-  if (day(now).isBefore(range.ovulationLow)) {
-    return 'Estimated follicular phase';
-  }
-  if (day(now).isAfter(range.ovulationHigh)) return 'Estimated luteal phase';
-  return 'Estimated ovulatory phase';
-}
+    s['fertility'] != false && regularForecastAllowed(s);
 
-class FertilityRange {
-  final DateTime ovulationLow, ovulationHigh, fertileLow, fertileHigh;
-  const FertilityRange(
-    this.ovulationLow,
-    this.ovulationHigh,
-    this.fertileLow,
-    this.fertileHigh,
+/// A short, neutral description of where today falls. Used by the snapshot.
+String phaseLabel(List<DailyLog> logs, Map<String, dynamic> s, DateTime now) {
+  final state = cycleState(
+    logs,
+    now,
+    contextSince: s['contextSince'] as String?,
+    paused: !regularForecastAllowed(s),
   );
-}
-
-FertilityRange? fertilityRange(
-  List<DailyLog> logs,
-  Map<String, dynamic> settings,
-  Forecast? forecast,
-) {
-  if (!fertilityAllowed(settings) ||
-      forecast == null ||
-      forecast.count < 3 ||
-      forecast.deviation > 7) {
-    return null;
+  final e = state.estimate;
+  final t = day(now);
+  if (state.current != null) return 'On my period (day ${state.cycleDay})';
+  if (e == null) return 'Cycle day ${state.cycleDay ?? '—'}, no estimate';
+  if (fertilityAllowed(s) && !t.isBefore(e.fertileStart) && !t.isAfter(e.fertileEnd)) {
+    return 'Cycle day ${state.cycleDay}, estimated fertile window';
   }
-  final since = settings['contextSince'] as String?;
-  final compatible = logs
-      .where((l) => since == null || l.date.compareTo(since) >= 0)
-      .toList();
-  final luteal = lutealEstimate(compatible);
-  if (luteal == null) return null;
-  final low = forecast.earliest.subtract(Duration(days: luteal.high));
-  final high = forecast.latest.subtract(Duration(days: luteal.low));
-  if (high.difference(low).inDays > 14) return null;
-  return FertilityRange(
-    low,
-    high,
-    low.subtract(const Duration(days: 5)),
-    high.add(const Duration(days: 1)),
-  );
+  if (state.status == Status.late) return 'Cycle day ${state.cycleDay}, period later than estimated';
+  return 'Cycle day ${state.cycleDay}, next period estimated ${dateKey(e.earliest)} to ${dateKey(e.latest)}';
 }
 
 /// Configurable engineering defaults. Clinician review is required; these are
@@ -253,55 +217,20 @@ class _ModesPageState extends State<ModesPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Make Avela yours')),
+    appBar: AppBar(title: const Text('Life situation & templates')),
     body: !ready
         ? const Center(child: CircularProgressIndicator())
         : ListView(
             padding: const EdgeInsets.all(24),
             children: [
               const Text(
-                'Optional and private. No birthday or age-band questions. You can change these choices at any time.',
+                'Optional and private. You can change these choices at any time.',
               ),
               const SizedBox(height: 20),
               DropdownButtonFormField<String>(
                 key: UniqueKey(),
-                initialValue: s['goal'] as String? ?? 'Understand my patterns',
-                decoration: const InputDecoration(labelText: 'Your goal'),
-                items: [
-                  for (final v in [
-                    'Understand my patterns',
-                    'Track symptoms',
-                    'Trying to conceive',
-                  ])
-                    DropdownMenuItem(value: v, child: Text(v)),
-                ],
-                onChanged: (v) async {
-                  if (v == 'Trying to conceive' && s['adult'] != true) {
-                    await showDialog<void>(
-                      context: context,
-                      builder: (c) => AlertDialog(
-                        title: const Text('Adult confirmation needed'),
-                        content: const Text(
-                          'Enable adult features below before choosing this goal.',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(c),
-                            child: const Text('Okay'),
-                          ),
-                        ],
-                      ),
-                    );
-                    return;
-                  }
-                  await set('goal', v);
-                },
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                key: UniqueKey(),
                 initialValue: s['context'] as String? ?? 'Unspecified',
-                decoration: const InputDecoration(labelText: 'Life context'),
+                decoration: const InputDecoration(labelText: 'Life situation'),
                 items: [
                   for (final v in contexts)
                     DropdownMenuItem(value: v, child: Text(v)),
@@ -324,43 +253,7 @@ class _ModesPageState extends State<ModesPage> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Changing context starts a separate prediction history. Hormonal contraception, postpartum/breastfeeding and pregnancy pause standard forecasts.',
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Adult fertility features'),
-                subtitle: const Text(
-                  'Off by default. Requires “I am 18 or older”. Not age verification and not contraception.',
-                ),
-                value: s['adult'] == true,
-                onChanged: (v) async {
-                  if (v) {
-                    final yes = await showDialog<bool>(
-                      context: context,
-                      builder: (c) => AlertDialog(
-                        title: const Text('Adult features'),
-                        content: const Text(
-                          'I am 18 or older. I understand these uncertain estimates are not contraception or confirmation of ovulation. Only this setting is saved locally.',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(c, false),
-                            child: const Text('Cancel'),
-                          ),
-                          FilledButton(
-                            onPressed: () => Navigator.pop(c, true),
-                            child: const Text('I am 18 or older'),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (yes != true) return;
-                  }
-                  await set('adult', v);
-                  if (!v && s['goal'] == 'Trying to conceive') {
-                    await set('goal', 'Understand my patterns');
-                  }
-                },
+                'Changing this starts a separate estimate history from the date you choose. Hormonal contraception, postpartum/breastfeeding and pregnancy pause period and fertility estimates, because bleeding in these situations often doesn\'t follow a cycle.',
               ),
               const Divider(),
               Text(
@@ -405,7 +298,7 @@ class _ModesPageState extends State<ModesPage> {
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
               const Text(
-                'Ovulation is the release of an egg. Its timing varies. A calendar cannot confirm it. A sustained temperature rise can be consistent with possible ovulation after the event, but illness, sleep and measurement timing can change readings. Mucus observations and ovulation tests are clues, not proof.\n\nThere are no “safe days” in Avela. Do not use predictions to prevent pregnancy. Fertility estimates stay hidden without adult confirmation and sufficient compatible personal history.',
+                'Ovulation is the release of an egg. Its timing varies. A calendar cannot confirm it. A sustained temperature rise can be consistent with possible ovulation after the event, but illness, sleep and measurement timing can change readings. Mucus observations and ovulation tests are clues, not proof.\n\nThere are no “safe days” in Avela. Do not use estimates to prevent pregnancy. You can hide fertility estimates in Settings.',
               ),
               const SizedBox(height: 16),
               const Text(

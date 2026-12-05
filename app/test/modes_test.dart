@@ -3,25 +3,13 @@ import 'package:avela/domain.dart';
 import 'package:avela/modes.dart';
 
 void main() {
-  test(
-    'fertility defaults off and incompatible contexts suppress forecasts',
-    () {
-      expect(fertilityAllowed({}), isFalse);
-      expect(fertilityAllowed({'adult': true}), isFalse);
-      expect(
-        fertilityAllowed({'adult': true, 'context': 'Natural cycles'}),
-        isTrue,
-      );
-      expect(
-        regularForecastAllowed({'context': 'Hormonal contraception'}),
-        isFalse,
-      );
-      expect(
-        fertilityRange([], {'adult': true, 'context': 'Natural cycles'}, null),
-        isNull,
-      );
-    },
-  );
+  test('fertility estimates default on, can be hidden, follow forecast pause', () {
+    expect(fertilityAllowed({}), isTrue);
+    expect(fertilityAllowed({'fertility': false}), isFalse);
+    expect(fertilityAllowed({'context': 'Hormonal contraception'}), isFalse);
+    expect(regularForecastAllowed({'context': 'Hormonal contraception'}), isFalse);
+    expect(regularForecastAllowed({'context': 'Natural cycles'}), isTrue);
+  });
   test('safety boundary, missing-record wording and context suppression', () {
     final logs = [DailyLog(date: '2026-01-01', periodStart: true)];
     expect(healthPrompts(logs, {}, DateTime.utc(2026, 3, 31)), isEmpty);

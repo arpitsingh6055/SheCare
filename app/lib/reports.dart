@@ -128,6 +128,7 @@ List<String> reportText(List<DailyLog> logs, Set<String> fields, String range) {
         l.date,
         if (fields.contains('Cycles') && l.periodStart)
           'Period start${l.excluded ? ' (excluded from predictions)' : ''}',
+        if (fields.contains('Cycles') && l.periodEnd) 'Period end',
         if (fields.contains('Bleeding')) 'Flow: ${l.flow}; clots: ${l.clots}',
         if (fields.contains('Pain')) 'Pain: ${l.pain}/10',
         if (fields.contains('Pain'))
@@ -238,19 +239,10 @@ class _ReportsPageState extends State<ReportsPage> {
       error = null;
     });
     try {
-      final cycles = cyclesFrom(
-        logs,
-        contextSince: settings['contextSince'] as String?,
-      );
-      final starts = logs.where((l) => l.periodStart).toList()
-        ..sort((a, b) => b.date.compareTo(a.date));
-      final forecast = starts.isEmpty
-          ? null
-          : predict(cycles, civilDate(starts.first.date));
       final text = widget.snapshot
           ? [
               if (selected.contains('Current phase'))
-                phaseLabel(logs, settings, forecast, DateTime.now()),
+                phaseLabel(logs, settings, DateTime.now()),
               if (selected.contains('My note')) note.text.trim(),
               'Shared once, by choice. No continuing access.',
             ]
