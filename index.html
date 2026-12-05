@@ -461,7 +461,7 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap">
         <div>
-          <span class="tag"><b>v0.1.0</b> Free preview for Android</span>
+          <span class="tag"><b>v0.2.0</b> Free preview for Android</span>
           <h1 id="hero-title">Your cycle stays on your phone. <em>Nowhere else.</em></h1>
           <p class="lede">
             SheCare is a period tracker with <strong>no account, no cloud and no ads or tracking</strong>.
@@ -469,7 +469,7 @@
             when you export or back them up yourself.
           </p>
           <div class="cta-row">
-            <a class="btn btn-primary" href="https://github.com/arpitsingh6055/SheCare/releases/download/v0.1.0/app-arm64-v8a-release.apk">
+            <a class="btn btn-primary" href="https://github.com/arpitsingh6055/SheCare/releases/download/v0.2.0/app-arm64-v8a-release.apk">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>
               Download APK <span class="size">11.2 MB</span>
             </a>
@@ -604,13 +604,14 @@
           <p class="kicker">How estimates work</p>
           <h2 id="est-title" class="h2">Honest about what it can't know</h2>
           <p class="intro">
-            SheCare uses a calendar method built only on your own logged periods. No population data,
-            no temperature or test readings. Here is the whole rule:
+            SheCare uses a calendar method built on your own logged periods, with no temperature or
+            test readings. It was checked against 1,649 real cycles from 159 women, predicting each one
+            only from the cycles before it. Here is the whole rule:
           </p>
           <ol class="rules">
             <li><div><strong>Measure your cycles</strong><span>A cycle is the days from one period start to the next. Cycles shorter than 15 or longer than 60 days are kept in your history but not used, because they usually mean a missed or extra log.</span></div></li>
-            <li><div><strong>Take the middle value of your last six</strong><span>The median, not the average, so one odd month from illness or travel doesn't drag the estimate around.</span></div></li>
-            <li><div><strong>Show a range as wide as your history</strong><span>Half the gap between your shortest and longest recent cycle, kept between 2 and 10 days. Wider while you have fewer than three cycles.</span></div></li>
+            <li><div><strong>Take the middle value of your last six</strong><span>The median, not the average, so one odd month or a missed log doesn't drag the estimate around. Until you've logged a full cycle it uses a typical 29-day cycle. With one or two cycles your length is pulled slightly toward 29 days, which made early estimates more accurate in the real data.</span></div></li>
+            <li><div><strong>Show a range as wide as your history</strong><span>It grows with the gap between your shortest and longest recent cycle and narrows as you log more, kept between 2 and 10 days either side. In the real data about 4 in 5 next periods started inside it.</span></div></li>
             <li><div><strong>Show no date when a guess wouldn't be fair</strong><span>If your last cycles differ by more than 20 days, SheCare says so instead of inventing a date.</span></div></li>
           </ol>
           <p class="more">
@@ -636,7 +637,7 @@
             <span class="pill" id="r-basis">Based on your last 3 cycles</span>
             <div class="track" aria-hidden="true"><div class="range" id="r-range" style="left:40%;width:16.67%"></div><div class="mid" id="r-mid" style="left:48.33%"></div></div>
             <div class="scale" aria-hidden="true"><span id="s0">Dec 5</span><span id="s1">Dec 20</span><span id="s2">Jan 4</span></div>
-            <p class="why" id="r-why">The median of your last 3 cycles is 29 days. They differ by only 1 day, so the range is kept at its minimum of 2 days either side.</p>
+            <p class="why" id="r-why">The median of your last 3 cycles is 29 days. They differ by 1 day, so the range is 2 days either side.</p>
           </div>
           <p class="fine">The first example is the same history as the screenshots on this page.</p>
         </div>
@@ -727,21 +728,21 @@
           <div class="file">
             <div class="file-top">
               <div class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></div>
-              <div><b>app-arm64-v8a-release.apk</b><small>SheCare v0.1.0, first preview</small></div>
+              <div><b>app-arm64-v8a-release.apk</b><small>SheCare v0.2.0, preview</small></div>
             </div>
             <dl>
               <dt>Size</dt><dd>11.2 MB</dd>
               <dt>Needs</dt><dd>Android 10 or newer</dd>
               <dt>Works on</dt><dd>Nearly every phone from about 2017 on (64-bit ARM)</dd>
-              <dt>Released</dt><dd><time datetime="2026-12-05">December 5, 2026</time></dd>
+              <dt>Released</dt><dd><time datetime="2026-12-06">December 6, 2026</time></dd>
             </dl>
-            <a class="btn btn-primary" href="https://github.com/arpitsingh6055/SheCare/releases/download/v0.1.0/app-arm64-v8a-release.apk">
+            <a class="btn btn-primary" href="https://github.com/arpitsingh6055/SheCare/releases/download/v0.2.0/app-arm64-v8a-release.apk">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>
               Download APK
             </a>
             <div class="hash">
               <div class="hash-label"><span id="sha-label">SHA-256 checksum</span><button class="copy" type="button" data-copy="sha" hidden>Copy</button></div>
-              <code id="sha" aria-labelledby="sha-label">f941a6605daf7ac3aaf1067396783c2f46b61b1c3635ca26c94474d250eed2b4</code>
+              <code id="sha" aria-labelledby="sha-label">28ad0680f17f9ff3922673550ddcb0b5640465097907ae5b4535dbe2c592de6c</code>
               <details>
                 <summary>How to check the file on a computer</summary>
                 <p class="mt8">The result should match the checksum above exactly.</p>
@@ -751,8 +752,8 @@ sha256sum app-arm64-v8a-release.apk                   # Linux</pre>
               </details>
             </div>
             <div class="notes">
-              <p>This preview is signed with a development key. A later Google Play version may need a fresh install, so export an encrypted backup before you switch.</p>
-              <p>Builds for older 32-bit phones and emulators aren't part of this release. Read the <a href="https://github.com/arpitsingh6055/SheCare/releases/tag/v0.1.0">v0.1.0 release notes</a>.</p>
+              <p>Have v0.1.0 installed? If Android won't update it, export an encrypted backup, uninstall, install this version and restore. A later Google Play version may also need a fresh install.</p>
+              <p>Builds for older 32-bit phones and emulators aren't part of this release. Read the <a href="https://github.com/arpitsingh6055/SheCare/releases/tag/v0.2.0">v0.2.0 release notes</a>.</p>
             </div>
           </div>
         </div>
@@ -816,7 +817,7 @@ sha256sum app-arm64-v8a-release.apk                   # Linux</pre>
           </details>
           <details>
             <summary>How soon does it give an estimate?</summary>
-            <p>As soon as you log your last period. Until you have a full cycle it uses a typical 28-day cycle with a wide range, and says so. It switches to your own history as you log.</p>
+            <p>As soon as you log your last period. Until you have a full cycle it uses a typical 29-day cycle with a wide range, and says so. It switches to your own history as you log.</p>
           </details>
           <details>
             <summary>Can I use the fertile window to avoid pregnancy?</summary>
@@ -839,9 +840,9 @@ sha256sum app-arm64-v8a-release.apk                   # Linux</pre>
         <div class="final-card">
           <div>
             <h2 id="final-title">Keep your cycle to yourself.</h2>
-            <p>SheCare v0.1.0 for Android 10 and newer. Free, no account.</p>
+            <p>SheCare v0.2.0 for Android 10 and newer. Free, no account.</p>
           </div>
-          <a class="btn btn-primary" href="https://github.com/arpitsingh6055/SheCare/releases/download/v0.1.0/app-arm64-v8a-release.apk">
+          <a class="btn btn-primary" href="https://github.com/arpitsingh6055/SheCare/releases/download/v0.2.0/app-arm64-v8a-release.apk">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M5 19h14"/></svg>
             Download APK <span class="size">11.2 MB</span>
           </a>
@@ -894,7 +895,9 @@ sha256sum app-arm64-v8a-release.apk                   # Linux</pre>
 
     // Estimate demo: a direct port of estimateNext() in app/lib/cycle_engine.dart.
     (function () {
-      var DEFAULT = 28, WINDOW = 6, WITHHOLD = 20, MIN_USE = 15, MAX_USE = 60;
+      var DEFAULT = 29, POP_MEAN = 29.3, PRIOR = 0.5, SLOPE = 0.2;
+      var WINDOW = 6, WITHHOLD = 20, MIN_USE = 15, MAX_USE = 60;
+      function base(n) { return n === 2 ? 2.5 : n < 6 ? 2.0 : 1.5; }
       var histories = { regular: [29, 29, 28], first: [], two: [27, 31], irregular: [22, 43, 26, 50] };
       var lastStart = new Date(2026, 10, 20); // Fri, Nov 20, 2026
 
@@ -908,16 +911,15 @@ sha256sum app-arm64-v8a-release.apk                   # Linux</pre>
         var used = cycles.filter(function (c) { return c >= MIN_USE && c <= MAX_USE; });
         var win = used.slice(-WINDOW);
         var n = win.length;
-        var length = n === 0 ? DEFAULT : median(win);
+        var med = n === 0 ? null : median(win);
+        var length = n === 0 ? DEFAULT : n < 3 ? Math.round((n * med + PRIOR * POP_MEAN) / (n + PRIOR)) : med;
         var spread = n === 0 ? 0 : Math.max.apply(null, win) - Math.min.apply(null, win);
         if (n >= 3 && spread > WITHHOLD) return { none: true, n: n, spread: spread, min: Math.min.apply(null, win), max: Math.max.apply(null, win) };
         var half;
         if (n === 0) half = 5;
-        else {
-          half = Math.min(10, Math.max(2, Math.floor((spread + 1) / 2)));
-          if (n < 3) half = Math.max(half, 4);
-        }
-        return { n: n, length: length, spread: spread, half: half };
+        else if (n === 1) half = 4;
+        else half = Math.min(10, Math.max(2, Math.round(base(n) + SLOPE * spread)));
+        return { n: n, length: length, median: med, spread: spread, half: half };
       }
       function add(d, days) { var x = new Date(d); x.setDate(x.getDate() + days); return x; }
       var fmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
@@ -940,14 +942,15 @@ sha256sum app-arm64-v8a-release.apk                   # Linux</pre>
         var earliest = add(expected, -e.half), latest = add(expected, e.half);
         el('r-head').textContent = 'Could start ' + f(earliest) + ' – ' + f(latest);
         el('r-sub').textContent = 'Most likely around ' + f(expected) + ', a ' + e.length + '-day cycle.';
-        el('r-basis').textContent = e.n === 0 ? 'Based on a typical 28-day cycle'
+        el('r-basis').textContent = e.n === 0 ? 'Based on a typical 29-day cycle'
           : e.n < 3 ? 'Based on ' + e.n + ' cycle' + (e.n === 1 ? '' : 's')
           : 'Based on your last ' + e.n + ' cycles';
         var why;
-        if (e.n === 0) why = 'With no full cycle logged yet, SheCare starts from a typical 28-day cycle and shows a wide range of 5 days either side.';
-        else if (e.n < 3) why = 'The median of your ' + e.n + ' cycles is ' + e.length + ' days. With fewer than 3 cycles the range stays at least 4 days either side.';
+        if (e.n === 0) why = 'With no full cycle logged yet, SheCare starts from a typical 29-day cycle and shows a wide range of 5 days either side.';
+        else if (e.n < 3) why = (e.n === 1 ? 'Your one cycle is ' : 'The middle of your 2 cycles is ') + e.median + ' days, pulled slightly toward the typical 29.3 days: ' + e.length +
+          ' days. The range is ' + e.half + ' days either side while there are fewer than 3 cycles.';
         else why = 'The median of your last ' + e.n + ' cycles is ' + e.length + ' days. They differ by ' + e.spread + ' day' + (e.spread === 1 ? '' : 's') +
-          (e.half === 2 && e.spread < 4 ? ', so the range is kept at its minimum of 2 days either side.' : ', so the range is ' + e.half + ' days either side.');
+          ', so the range is ' + e.half + ' days either side.';
         el('r-why').textContent = why;
         // Timeline: 30 days centred on the expected start.
         var start = add(expected, -14), span = 30;
