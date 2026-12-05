@@ -67,7 +67,7 @@ class DailyLog {
   final String date;
   String flow, clots, notes;
   int pain;
-  bool periodStart, excluded;
+  bool periodStart, periodEnd, excluded;
   List<String> tags;
   Map<String, dynamic> measures;
   DailyLog({
@@ -77,6 +77,7 @@ class DailyLog {
     this.notes = '',
     this.pain = 0,
     this.periodStart = false,
+    this.periodEnd = false,
     this.excluded = false,
     List<String>? tags,
     Map<String, dynamic>? measures,
@@ -89,6 +90,7 @@ class DailyLog {
     'notes': notes,
     'pain': pain,
     'periodStart': periodStart,
+    'periodEnd': periodEnd,
     'excluded': excluded,
     'tags': tags,
     'measures': measures,
@@ -100,6 +102,7 @@ class DailyLog {
     notes: j['notes'] as String? ?? '',
     pain: (j['pain'] as num?)?.toInt() ?? 0,
     periodStart: j['periodStart'] == true,
+    periodEnd: j['periodEnd'] == true,
     excluded: j['excluded'] == true,
     tags: List<String>.from(j['tags'] as List? ?? []),
     measures: Map<String, dynamic>.from(j['measures'] as Map? ?? {}),

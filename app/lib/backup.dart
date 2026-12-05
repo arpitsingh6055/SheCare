@@ -98,6 +98,7 @@ class BackupCodec {
         throw const FormatException('Invalid bleeding record');
       }
       if (row['periodStart'] is! bool ||
+          (row['periodEnd'] != null && row['periodEnd'] is! bool) ||
           row['excluded'] is! bool ||
           row['tags'] is! List ||
           row['measures'] is! Map) {
