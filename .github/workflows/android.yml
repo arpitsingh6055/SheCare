@@ -42,6 +42,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Pinned: Flutter 3.50 deprecates package:flutter/material.dart in favour of
+          # material_ui, which this app has not moved to yet.
+          flutter-version: 3.47.9
           cache: true
 
       - run: flutter --version
