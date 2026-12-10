@@ -1,6 +1,6 @@
 # Analyze, test and build the Android release APKs on GitHub's machines.
 #
-# - Every push to dev or a release-* branch, and every pull request: analyze, run all tests, build the
+# - Every push to any branch, and every pull request: analyze, run all tests, build the
 #   APKs and attach them to the run as a downloadable artifact.
 # - A pushed tag like v0.2.0: the same, then a DRAFT GitHub release with the
 #   APKs. Nothing is published until someone publishes the draft by hand.
@@ -15,7 +15,7 @@ name: Android
 
 on:
   push:
-    branches: [dev, 'release-*']
+    branches: ['**']
     tags: ['v*']
   pull_request:
   workflow_dispatch:

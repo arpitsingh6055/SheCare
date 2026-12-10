@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../cycle_engine.dart';
 import '../domain.dart';
+import '../insights.dart';
 import '../modes.dart';
 import 'scope.dart';
 import 'sheets.dart';
@@ -59,7 +60,7 @@ class TodayView extends StatelessWidget {
         ],
         if (fertileToday) ...[
           const SizedBox(height: Space.lg),
-          _FertileNote(),
+          _FertileNote(fromTest: e?.lhPositive != null),
         ],
         const SizedBox(height: Space.xxl),
         if (s.current != null) ...[
@@ -107,7 +108,15 @@ class _NextPeriod extends StatelessWidget {
     switch (state.status) {
       case Status.onPeriod:
         headline = 'Started ${relDay(state.current!.start).toLowerCase() == 'today' ? 'today' : relDay(state.current!.start)}';
-        detail = e == null ? null : 'Next period estimated around ${shortDate(e.expected)}';
+        final usual = periodLength(state);
+        final lines = [
+          if (usual != null)
+            usual.shortest == usual.longest
+                ? 'Your periods usually last ${usual.typical} days'
+                : 'Your periods usually last ${usual.typical} days (${usual.shortest}–${usual.longest})',
+          if (e != null) 'Next period estimated around ${shortDate(e.expected)}',
+        ];
+        detail = lines.isEmpty ? null : lines.join('\n');
       case Status.between:
         final n = state.daysUntil!;
         headline = n == 1 ? 'Next period in about 1 day' : 'Next period in about $n days';
@@ -118,7 +127,7 @@ class _NextPeriod extends StatelessWidget {
       case Status.late:
         final n = state.daysLate!;
         headline = 'No new period logged yet';
-        detail = 'The estimated window ended ${n == 1 ? 'yesterday' : '$n days ago'}. Cycles vary. If it has started, log it.';
+        detail = 'The estimated window ended ${n == 1 ? 'yesterday' : '$n days ago'}. If it has started, log it. Tap for what this can mean.';
       case Status.noEstimate:
         headline = state.paused ? 'Estimates are paused' : 'No estimate right now';
         detail = state.paused
@@ -168,6 +177,8 @@ class _NextPeriod extends StatelessWidget {
 }
 
 class _FertileNote extends StatelessWidget {
+  final bool fromTest;
+  const _FertileNote({required this.fromTest});
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: () => openSheet<void>(context, const EstimateExplainer()),
@@ -179,7 +190,14 @@ class _FertileNote extends StatelessWidget {
         children: [
           Icon(Icons.spa_outlined, color: context.tone.fertile, size: 20),
           const SizedBox(width: Space.md),
-          Expanded(child: Text('Today is in your estimated fertile window. Calendar estimate only, not confirmed ovulation.', style: context.type.bodyMedium)),
+          Expanded(
+            child: Text(
+              fromTest
+                  ? 'Today is in your estimated fertile window, based on your positive ovulation test. A test suggests ovulation is near but can\'t confirm it.'
+                  : 'Today is in your estimated fertile window. Calendar estimate only, not confirmed ovulation.',
+              style: context.type.bodyMedium,
+            ),
+          ),
         ],
       ),
     ),
@@ -239,7 +257,10 @@ class EstimateExplainer extends StatelessWidget {
     final s = scope.state;
     final e = s.estimate;
     final used = s.used;
+    final record = trackRecord(s);
+    final usual = periodLength(s);
     final para = <String>[
+      if (s.status == Status.late) lateGuidance(s),
       if (e == null && s.paused)
         'Estimates are paused because of the life situation chosen in Settings (for example hormonal contraception, pregnancy or postpartum). Bleeding in these situations often doesn\'t follow a cycle.',
       if (e == null && !s.paused && s.status != Status.empty)
@@ -252,8 +273,16 @@ class EstimateExplainer extends StatelessWidget {
         'With ${e.usedCycles == 1 ? 'one cycle' : 'two cycles'} logged, your ${e.usedCycles == 1 ? 'cycle length' : 'middle cycle length'} (${e.recentMedian} days) is pulled a little toward the typical ${populationMeanCycle.toStringAsFixed(1)} days, giving ${e.cycleLength} days. In real cycle data this made early estimates more accurate. The range is wider until there are 3 cycles.',
       if (e != null && e.spread == Spread.varied || e?.spread == Spread.veryVaried)
         'Your recorded cycle lengths have varied by ${e!.longest! - e.shortest!} days, so the range is wider.',
-      if (scope.showFertility)
-        'Ovulation is estimated as 14 days before the expected period. This is a calendar assumption: it can\'t detect or confirm ovulation, and your own luteal phase may differ. The fertile window shown is the 5 days before that estimate plus the day itself, widened by the uncertainty above.',
+      if (record != null)
+        'How accurate this has been for you: with this method, ${record.insideRange} of your last ${record.checked} periods started inside the range shown, and ${record.withinTwoDays} within 2 days of the middle date. The typical miss was ${record.typicalMiss == 1 ? '1 day' : '${record.typicalMiss} days'}${record.largestMiss > record.typicalMiss ? ', the largest ${record.largestMiss} days' : ''}.',
+      if (usual != null)
+        'Your periods usually last ${usual.typical} days, the middle value of your last ${usual.count}${usual.shortest == usual.longest ? '' : ' (from ${usual.shortest} to ${usual.longest} days)'}.',
+      if (scope.showFertility && e != null && e.lhPositive != null)
+        'You logged a positive ovulation test on ${shortDate(e.lhPositive!)}. Ovulation usually follows within about a day and a half, so it is estimated for ${shortDate(e.ovulation)}, and the fertile window is the 5 days before that plus the day itself. A test suggests ovulation is near; it can\'t confirm it.',
+      if (scope.showFertility && e != null && e.lhPositive == null && e.lutealCycles > 0)
+        'Ovulation is estimated as ${e.lutealDays} days before the expected period. That is your own pattern: the middle value from ${e.lutealCycles} cycles where you logged a positive ovulation test. It is still an estimate and can\'t confirm ovulation. The fertile window shown is the 5 days before that estimate plus the day itself, widened by the uncertainty above.',
+      if (scope.showFertility && (e == null || e.lhPositive == null && e.lutealCycles == 0))
+        'Ovulation is estimated as $defaultLutealDays days before the expected period. This is a calendar assumption: it can\'t detect or confirm ovulation, and your own pattern may differ. Logging ovulation (LH) test results in the daily check-in lets SheCare learn yours. The fertile window shown is the 5 days before that estimate plus the day itself, widened by the uncertainty above.',
       'Cycles that look implausible (under $minUsableCycle or over $maxUsableCycle days, often a missed log) and cycles you exclude stay in your history but aren\'t used.',
     ];
     return SheetFrame(

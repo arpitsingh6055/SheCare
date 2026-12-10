@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'cycle_engine.dart';
 import 'domain.dart';
+import 'insights.dart';
 import 'vault.dart';
 
 const contexts = [
@@ -66,14 +67,12 @@ String phaseLabel(List<DailyLog> logs, Map<String, dynamic> s, DateTime now) {
 
 /// Configurable engineering defaults. Clinician review is required; these are
 /// prompts for discussion, not diagnostic criteria or exhaustive triage.
+/// Cycle-length and period-length limits live in insights.dart (cycleCheck).
 class SafetyConfig {
-  final int severePain, absentDays, minCycle, maxCycle, repeatedCount;
+  final int severePain, absentDays;
   const SafetyConfig({
     this.severePain = 8,
     this.absentDays = 90,
-    this.minCycle = 21,
-    this.maxCycle = 35,
-    this.repeatedCount = 2,
   });
 }
 
@@ -142,24 +141,18 @@ List<HealthPrompt> healthPrompts(
       ),
     );
   }
-  final cycles = cyclesFrom(
+  // Cycle frequency, regularity and period length: the cycle health check,
+  // with limits for the user's age range (insights.dart). Time without a
+  // period is already prompted above.
+  final state = cycleState(
     logs,
+    now,
     contextSince: settings['contextSince'] as String?,
-  )..sort((a, b) => b.start.compareTo(a.start));
-  if (regularForecastAllowed(settings) &&
-      cycles
-              .take(3)
-              .where(
-                (c) => c.length < config.minCycle || c.length > config.maxCycle,
-              )
-              .length >=
-          config.repeatedCount) {
-    result.add(
-      HealthPrompt(
-        'variation:${starts.isEmpty ? today : starts.first.date}',
-        'Several recorded cycles fall outside ${config.minCycle}–${config.maxCycle} days. Consider discussing the pattern with a clinician. This is an adult reference range, not a diagnosis; adolescent cycles can commonly be 21–45 days.',
-      ),
-    );
+    paused: !regularForecastAllowed(settings),
+  );
+  for (final f in cycleCheck(state, settings, now).flags) {
+    if (f.id == 'absent') continue;
+    result.add(HealthPrompt('check-${f.id}:${starts.isEmpty ? today : starts.first.date}', f.detail));
   }
   final dismissed = List<String>.from(
     settings['dismissedAlerts'] as List? ?? [],

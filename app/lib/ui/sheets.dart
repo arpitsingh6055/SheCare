@@ -417,6 +417,28 @@ class _CheckInSheetState extends State<CheckInSheet> {
             }
           }),
         ),
+        if (scope.showFertility) ...[
+          fieldLabel(context, 'Ovulation test (LH)'),
+          ChoiceRow<String>(
+            values: const ['negative', 'positive'],
+            selected: l.measures[lhTestKey] as String?,
+            label: (v) => v == 'positive' ? 'Positive' : 'Negative',
+            onSelected: (v) => setState(() {
+              if (l.measures[lhTestKey] == v) {
+                l.measures.remove(lhTestKey);
+              } else {
+                l.measures[lhTestKey] = v;
+              }
+            }),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xs),
+            child: Text(
+              'Optional. A positive test usually means ovulation within about a day and a half. SheCare uses it for this cycle\'s fertile window and, over a few cycles, to learn your own timing.',
+              style: context.type.bodySmall,
+            ),
+          ),
+        ],
         const SizedBox(height: Space.lg),
         if (noteOpen)
           TextField(

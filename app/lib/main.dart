@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import 'backup_page.dart';
 import 'domain.dart';
+import 'insights.dart';
 import 'modes.dart';
 import 'period_actions.dart';
 import 'reminders.dart';
@@ -813,6 +814,32 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SectionLabel('Estimates'),
           toggle('Show estimated fertile days', 'Calendar estimate, not contraception', scope.showFertility, (v) => scope.setSetting('fertility', v)),
+          link(
+            Icons.cake_outlined,
+            'Age range (optional)',
+            s['ageRange'] == null
+                ? 'Not given. Used only for the cycle health check, because what counts as regular depends on age.'
+                : '${s['ageRange']} · used only for the cycle health check',
+            () async {
+              final picked = await showDialog<String>(
+                context: context,
+                builder: (c) => SimpleDialog(
+                  title: const Text('Age range'),
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+                      child: Text('Optional. It stays encrypted on this phone and only changes which reference ranges the cycle health check uses.'),
+                    ),
+                    for (final a in ageRanges)
+                      SimpleDialogOption(onPressed: () => Navigator.pop(c, a), child: Text(a)),
+                    SimpleDialogOption(onPressed: () => Navigator.pop(c, ''), child: const Text('Prefer not to say')),
+                  ],
+                ),
+              );
+              if (picked == null) return;
+              await scope.setSetting('ageRange', picked.isEmpty ? null : picked);
+            },
+          ),
           link(Icons.tune, 'Life situation & symptom templates',
               regularForecastAllowed(s) ? null : 'Estimates paused: ${s['context']}', () async {
             await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ModesPage(vault: scope.vault)));

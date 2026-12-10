@@ -132,6 +132,17 @@ class Estimate {
 
   /// Shortest and longest recent usable cycle, null with no history.
   final int? shortest, longest;
+
+  /// Days from ovulation to the next period. [defaultLutealDays] unless the
+  /// user's own ovulation tests give a personal value (see [personalLuteal]).
+  final int lutealDays;
+
+  /// How many cycles with a positive ovulation test [lutealDays] comes from.
+  /// 0 means the 14-day default.
+  final int lutealCycles;
+
+  /// First positive ovulation (LH) test logged in the current cycle, if any.
+  final DateTime? lhPositive;
   const Estimate({
     required this.expected,
     required this.earliest,
@@ -143,20 +154,28 @@ class Estimate {
     this.shortest,
     this.longest,
     this.recentMedian,
+    this.lutealDays = defaultLutealDays,
+    this.lutealCycles = 0,
+    this.lhPositive,
   });
 
-  /// Estimated ovulation: 14 days before the expected start (calendar
-  /// assumption, not a measured luteal phase).
-  DateTime get ovulation => expected.subtract(const Duration(days: defaultLutealDays));
+  /// Estimated ovulation. After a positive LH test this cycle: the day after
+  /// it, because ovulation usually follows the LH surge within about a day
+  /// and a half. Otherwise [lutealDays] before the expected start.
+  DateTime get ovulation => lhPositive != null
+      ? lhPositive!.add(const Duration(days: 1))
+      : expected.subtract(Duration(days: lutealDays));
 
   /// Fertile window: the five days before estimated ovulation and the day
-  /// itself, widened by the uncertainty of the start estimate.
-  DateTime get fertileStart =>
-      earliest.subtract(const Duration(days: defaultLutealDays + 5));
-  DateTime get fertileEnd =>
-      latest.subtract(const Duration(days: defaultLutealDays));
+  /// itself. Without a positive test this cycle it is widened by the
+  /// uncertainty of the start estimate.
+  DateTime get fertileStart => lhPositive != null
+      ? ovulation.subtract(const Duration(days: 5))
+      : earliest.subtract(Duration(days: lutealDays + 5));
+  DateTime get fertileEnd => lhPositive != null ? ovulation : latest.subtract(Duration(days: lutealDays));
 
-  /// The same estimate shifted forward by [cycles] whole cycles.
+  /// The same estimate shifted forward by [cycles] whole cycles. A positive
+  /// test belongs to this cycle only, so later cycles don't carry it.
   Estimate shifted(int cycles) {
     final d = Duration(days: cycleLength * cycles);
     return Estimate(
@@ -170,8 +189,75 @@ class Estimate {
       shortest: shortest,
       longest: longest,
       recentMedian: recentMedian,
+      lutealDays: lutealDays,
+      lutealCycles: lutealCycles,
+      lhPositive: cycles == 0 ? lhPositive : null,
     );
   }
+
+  Estimate _withOvulation(int luteal, int cycles, DateTime? lh) => Estimate(
+    expected: expected,
+    earliest: earliest,
+    latest: latest,
+    cycleLength: cycleLength,
+    basis: basis,
+    spread: spread,
+    usedCycles: usedCycles,
+    shortest: shortest,
+    longest: longest,
+    recentMedian: recentMedian,
+    lutealDays: luteal,
+    lutealCycles: cycles,
+    lhPositive: lh,
+  );
+}
+
+/// Key in [DailyLog.measures] for an ovulation (LH) test result:
+/// 'positive' or 'negative'.
+const lhTestKey = 'lh';
+
+/// A positive test in the first days of a cycle is ignored: it is almost
+/// always a test misread during the period, or one logged on the wrong day.
+const lhEarliestCycleDay = 6;
+
+/// Personal luteal phases outside this range are ignored as implausible
+/// (most often a missed period log or a misread test).
+const minLuteal = 7;
+const maxLuteal = 19;
+
+/// Cycles with a positive test needed before the personal luteal phase
+/// replaces the 14-day default.
+const minLutealCycles = 2;
+
+class PersonalLuteal {
+  final int days, cycles;
+  const PersonalLuteal(this.days, this.cycles);
+}
+
+DateTime? _firstPositive(Map<String, DailyLog> byDate, DateTime from, DateTime untilExclusive) {
+  for (var d = from; d.isBefore(untilExclusive); d = d.add(const Duration(days: 1))) {
+    if (byDate[dateKey(d)]?.measures[lhTestKey] == 'positive') return d;
+  }
+  return null;
+}
+
+/// Median days from estimated ovulation (the day after the first positive LH
+/// test) to the next period, over the last [rollingWindow] used cycles that
+/// have a positive test. Needs [minLutealCycles] such cycles.
+PersonalLuteal? personalLuteal(List<Period> periods, List<CycleRecord> cycles, List<DailyLog> logs) {
+  final byDate = {for (final l in logs) l.date: l};
+  final values = <int>[];
+  for (var i = cycles.length - 1; i >= 0 && values.length < rollingWindow; i--) {
+    if (!cycles[i].used || i + 1 >= periods.length) continue;
+    final start = periods[i].start, next = periods[i + 1].start;
+    final lh = _firstPositive(byDate, start.add(const Duration(days: lhEarliestCycleDay - 1)), next);
+    if (lh == null) continue;
+    final luteal = next.difference(lh).inDays - 1;
+    if (luteal < minLuteal || luteal > maxLuteal) continue;
+    values.add(luteal);
+  }
+  if (values.length < minLutealCycles) return null;
+  return PersonalLuteal(_median(values), values.length);
 }
 
 enum Status {
@@ -400,7 +486,22 @@ CycleState cycleState(
   }
   final latest = periods.last;
   final cycleDay = t.difference(latest.start).inDays + 1;
-  final estimate = paused ? null : estimateNext(latest.start, cycles);
+  var estimate = paused ? null : estimateNext(latest.start, cycles);
+  if (estimate != null) {
+    // Ovulation tests refine ovulation and the fertile window only. The
+    // next-period date stays the calendar estimate validated in section 4.1.
+    final luteal = personalLuteal(periods, cycles, logs);
+    final lh = latest.ongoing
+        ? null
+        : _firstPositive(
+            {for (final l in logs) l.date: l},
+            latest.start.add(const Duration(days: lhEarliestCycleDay - 1)),
+            t.add(const Duration(days: 1)),
+          );
+    if (luteal != null || lh != null) {
+      estimate = estimate._withOvulation(luteal?.days ?? defaultLutealDays, luteal?.cycles ?? 0, lh);
+    }
+  }
   if (latest.ongoing) {
     return CycleState(
       periods: periods,

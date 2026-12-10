@@ -54,6 +54,21 @@ void main() {
     expect(find.text('End period'), findsOneWidget);
   });
 
+  testWidgets('during a period, Today shows how long periods usually last', (tester) async {
+    final now = day(DateTime.now());
+    DailyLog p(DateTime s, {bool end = false}) => DailyLog(date: k(s), flow: 'Medium', periodStart: !end, periodEnd: end);
+    final first = now.subtract(const Duration(days: 57)), second = now.subtract(const Duration(days: 29));
+    await tester.pumpWidget(app([
+      p(first),
+      p(first.add(const Duration(days: 4)), end: true),
+      p(second),
+      p(second.add(const Duration(days: 5)), end: true),
+      p(now.subtract(const Duration(days: 1))),
+    ]));
+    // Periods of 5 and 6 days: the median of two is 5.5, rounded to 6.
+    expect(find.textContaining('Your periods usually last 6 days (5–6)'), findsOneWidget);
+  });
+
   testWidgets('large text, dark theme and every tab render without layout errors', (tester) async {
     tester.view.physicalSize = const Size(432, 960);
     tester.view.devicePixelRatio = 1;

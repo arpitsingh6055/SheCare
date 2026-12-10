@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../cycle_engine.dart';
 import '../domain.dart';
+import '../insights.dart';
 import '../period_actions.dart';
 import 'scope.dart';
 import 'sheets.dart';
@@ -24,6 +25,9 @@ class InsightsView extends StatelessWidget {
     final spread = used.length < 2 ? null : used.map((c) => c.length).reduce(math.max) - used.map((c) => c.length).reduce(math.min);
     final cycleRows = [...s.cycles]..sort((a, b) => b.start.compareTo(a.start));
     final observations = symptomObservations(scope.logs, s.periods, DateTime.now());
+    final usual = periodLength(s);
+    final record = trackRecord(s);
+    final check = cycleCheck(s, scope.settings, DateTime.now());
 
     return ListView(
       padding: const EdgeInsets.only(bottom: Space.xl),
@@ -50,8 +54,18 @@ class InsightsView extends StatelessWidget {
                 Expanded(child: _Stat(label: 'Average cycle', value: avgCycle == null ? '—' : _days(avgCycle.round()),
                     note: used.isEmpty ? 'Needs 2 period starts' : 'From ${used.length} cycle${used.length == 1 ? '' : 's'}')),
                 const SizedBox(width: Space.md),
-                Expanded(child: _Stat(label: 'Average period', value: avgPeriod == null ? '—' : _days(avgPeriod.round()),
-                    note: avgPeriod == null ? 'Log when a period ends' : 'From ${s.periods.where((p) => p.lengthKnown).length} period${s.periods.where((p) => p.lengthKnown).length == 1 ? '' : 's'}')),
+                Expanded(
+                  child: usual != null
+                      ? _Stat(
+                          label: 'Usual period',
+                          value: _days(usual.typical),
+                          note: usual.shortest == usual.longest
+                              ? 'Last ${usual.count} periods'
+                              : '${usual.shortest}–${usual.longest} days, last ${usual.count}',
+                        )
+                      : _Stat(label: 'Average period', value: avgPeriod == null ? '—' : _days(avgPeriod.round()),
+                          note: avgPeriod == null ? 'Log when a period ends' : 'From ${s.periods.where((p) => p.lengthKnown).length} period${s.periods.where((p) => p.lengthKnown).length == 1 ? '' : 's'}'),
+                ),
               ],
             ),
           ),
@@ -76,6 +90,53 @@ class InsightsView extends StatelessWidget {
                     const SizedBox(height: Space.lg),
                     _LengthBars(cycles: ([...used]..sort((a, b) => a.start.compareTo(b.start))).reversed.take(8).toList().reversed.toList()),
                   ],
+                ],
+              ),
+            ),
+          ),
+          if (record != null) ...[
+            const SectionLabel('How accurate estimates have been'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.xl),
+              child: Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${record.insideRange} of your last ${record.checked} periods started inside the range shown.',
+                      style: context.type.bodyLarge,
+                    ),
+                    const SizedBox(height: Space.xs),
+                    Text(
+                      '${record.withinTwoDays} were within 2 days of the middle date. Typical miss: ${_days(record.typicalMiss)}.',
+                      style: context.type.bodyMedium?.copyWith(color: context.tone.inkSoft),
+                    ),
+                    const SizedBox(height: Space.md),
+                    Text(
+                      'Worked out with today\'s method, using only the cycles you had logged before each period. Use it to judge how much to rely on the next estimate.',
+                      style: context.type.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          const SectionLabel('Cycle health check'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.xl),
+            child: Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (check.skipped != null) Text(check.skipped!, style: context.type.bodyLarge),
+                  for (final item in check.items) ...[
+                    _CheckRow(item: item),
+                    const SizedBox(height: Space.md),
+                  ],
+                  Text(
+                    'Compared with medical reference ranges${scope.settings['ageRange'] == null ? '' : ' for age ${scope.settings['ageRange']}'}. It looks for patterns worth discussing with a doctor and is not a diagnosis.',
+                    style: context.type.bodySmall,
+                  ),
                 ],
               ),
             ),
@@ -116,6 +177,42 @@ class InsightsView extends StatelessWidget {
 }
 
 String _days(int n) => n == 1 ? '1 day' : '$n days';
+
+class _CheckRow extends StatelessWidget {
+  final CheckItem item;
+  const _CheckRow({required this.item});
+  @override
+  Widget build(BuildContext context) {
+    final (IconData icon, Color color, String status) = switch (item.status) {
+      CheckStatus.ok => (Icons.check_circle_outline, context.tone.inkSoft, 'Within the usual range'),
+      CheckStatus.flag => (Icons.chat_bubble_outline, context.tone.period, 'Worth mentioning to a doctor'),
+      CheckStatus.needsData => (Icons.hourglass_empty, context.tone.inkSoft, 'Not enough logs yet'),
+      CheckStatus.notChecked => (Icons.remove_circle_outline, context.tone.inkSoft, 'Not checked'),
+    };
+    return Semantics(
+      label: '${item.title}: $status. ${item.detail}',
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(width: Space.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(item.title, style: context.type.titleMedium),
+                Text(status, style: context.type.labelMedium),
+                const SizedBox(height: Space.xs),
+                Text(item.detail, style: context.type.bodyMedium?.copyWith(color: context.tone.inkSoft)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 class _Stat extends StatelessWidget {
   final String label, value, note;
