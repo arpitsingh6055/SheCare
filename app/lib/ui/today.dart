@@ -43,7 +43,7 @@ class TodayView extends StatelessWidget {
           const SizedBox(height: Space.md),
           Text(
             'Tell us when it started and you\'ll see your cycle day and an estimate of your next period. Add earlier periods any time to make estimates more personal.',
-            style: context.type.bodyLarge?.copyWith(color: context.tone.inkSoft),
+            style: context.type.bodyLarge.copyWith(color: context.tone.inkSoft),
           ),
         ] else ...[
           Text(label, style: context.type.labelMedium),
