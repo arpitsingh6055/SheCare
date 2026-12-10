@@ -60,7 +60,7 @@ class TodayView extends StatelessWidget {
         ],
         if (fertileToday) ...[
           const SizedBox(height: Space.lg),
-          _FertileNote(fromTest: e?.lhPositive != null),
+          _FertileNote(fromTest: e.lhPositive != null),
         ],
         const SizedBox(height: Space.xxl),
         if (s.current != null) ...[

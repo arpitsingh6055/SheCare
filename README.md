@@ -10,7 +10,7 @@ No account. No cloud. No ads or tracking. The app doesn't even ask Android for i
 ![Flutter 3.47](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)
 ![Internet permission: none](https://img.shields.io/badge/internet%20permission-none-A14E3B)
 ![Database: SQLCipher AES-256](https://img.shields.io/badge/database-SQLCipher%20AES--256-5B6E58)
-![Tests: 86 passing](https://img.shields.io/badge/tests-86%20passing-2E7D32)
+![Tests: 110 passing](https://img.shields.io/badge/tests-110%20passing-2E7D32)
 ![Status: MVP](https://img.shields.io/badge/status-MVP%2C%20not%20released-8A6D3B)
 
 <img src="docs/images/hero.png" alt="SheCare screens: Today with cycle day 16 and an estimated range, the calendar with recorded, estimated and fertile days, Insights with cycle lengths, and the PIN lock" width="100%">
@@ -54,12 +54,17 @@ is too irregular to give a fair guess.
   you've already logged, the app moves that period's start instead of adding a second one,
   and it tells you so before you save.
 - **Daily check-in** is one sheet of chips for bleeding, body, mood, energy and a note. Every
-  field is optional.
+  field is optional. You can also log an ovulation (LH) test: a positive one anchors this cycle's
+  fertile window, and over a few cycles SheCare learns your own ovulation timing.
 - **Calendar** shows recorded periods, possible start days, the fertile window and estimated
   ovulation. Each uses a different pattern (filled, dashed ring, tint, ring), so the meaning
   doesn't depend on colour. Every day has a full screen-reader label.
-- **Insights** shows average cycle and period length, how much your cycles vary, symptom
-  patterns over 90 days, and a history where you can edit a cycle or leave it out of estimates.
+- **Insights** shows your usual cycle and period length, how much your cycles vary, how accurate
+  past estimates were for you, symptom patterns over 90 days, and a history where you can edit a
+  cycle or leave it out of estimates.
+- **Cycle health check** compares your logs with medical reference ranges (FIGO, with an optional
+  age range): how often periods come, how regular they are, how long they last, and time since the
+  last one. A repeated finding is shown as worth mentioning to a doctor, never as a diagnosis.
 - **Reminders** before your period, when the fertile window begins, if a period is late, and a
   daily check-in. By default the notification reads only *"A gentle reminder / Tap to open."*
 - **Optional app lock** with a 4–12 digit PIN on a number pad. The app opens as soon as the
@@ -77,7 +82,7 @@ is too irregular to give a fair guess.
 ### Architecture
 
 Everything runs in one process on the phone. The cycle engine is pure Dart with no I/O, so all
-86 unit and widget tests run without a device.
+110 unit and widget tests run without a device.
 
 ```mermaid
 flowchart LR
@@ -231,7 +236,7 @@ What changed, measured:
 | Release APK for a typical phone | 72.3 MB universal APK | **11.2 MB** arm64 APK |
 | Tabs | 4 (Home, Log, Calendar, Insights) | 3 (Today, Calendar, Insights) |
 | PIN | Mandatory, 6–12 digits, then tap Unlock | Optional, 4–12 digits, opens on the last digit |
-| Automated tests | 23 unit and widget tests, 1 on-device | 86 unit and widget tests, 2 on-device |
+| Automated tests | 23 unit and widget tests, 1 on-device | 110 unit and widget tests, 2 on-device |
 
 ## Project status
 
@@ -261,7 +266,7 @@ newer.
 cd app
 flutter pub get
 flutter analyze
-flutter test                 # 86 unit and widget tests, no device needed
+flutter test                 # 110 unit and widget tests, no device needed
 flutter run                  # debug build on a connected phone or emulator
 ```
 
@@ -326,7 +331,7 @@ app/
     main.dart              app shell, onboarding, settings
     ui/                    Today, Calendar, Insights, sheets, lock pad, design tokens
   android/app/src/main/kotlin/   alarms, FLAG_SECURE, launcher alias, file picker
-  test/                    86 unit and widget tests
+  test/                    110 unit and widget tests
   integration_test/        on-device vault and UI tests
 docs/                      product review, prediction method, privacy, verification, screenshots
 design/mockups/, AVELA_PRD.md   original design direction and requirements

@@ -1,7 +1,7 @@
 # Prediction method (Deliverable D)
 
 Status: implemented in `app/lib/cycle_engine.dart` and tested in
-`app/test/cycle_engine_test.dart` with 32 tests. The constants were fitted and checked on real
+`app/test/cycle_engine_test.dart` with 32 tests (cycle insights: section 11, 23 tests). The constants were fitted and checked on real
 cycle data (section 4.1), reproducible with `tools/prediction_research/evaluate.py`.
 **Clinician review of the assumptions and wording has not happened yet.** It should happen
 before release.
@@ -143,6 +143,8 @@ is about 70% of the new rule's squared error (10.7 days²). No calendar rule can
 - Estimated ovulation = expected start − 14 days. In the research data the median time from
   the monitor-detected ovulation day to the next period is 14 days (mean 14.3), so the offset is
   centred. Individuals vary around it.
+- With logged ovulation (LH) tests, a positive test this cycle and a personal luteal phase can replace
+  the 14-day assumption. See section 11.4.
 - Fertile window = (earliest − 19 days) to (latest − 14 days). That is the five days before the
   ovulation estimate plus the day itself, widened by the range.
 - Checked against measured ovulation in 1,500 cycles (new rule): the estimated ovulation day is
@@ -228,8 +230,81 @@ covered in `test/reminders_test.dart` and `test/period_actions_test.dart`.
 - Ovulation days in the data come from a home fertility monitor plus charting, not ultrasound,
   so the ovulation check in section 6 measures agreement with a good estimate, not with ground
   truth.
-- The 14-day luteal assumption isn't personalised.
+- The 14-day luteal assumption is personalised only for people who log ovulation tests (section 11.4).
+- The cycle health check uses published clinical reference ranges. It was not tested on the research data,
+  and it needs clinician review like the rest.
 - The data licence is CC BY-NC-ND 4.0 (non-commercial, no derivatives). The app ships only a few
   numbers derived from it, not the data. Check the licence terms before any commercial release.
 - The thresholds are fitted defaults, not clinically validated values. **Needs clinician review.**
 - Accuracy on SheCare's own users hasn't been measured and shouldn't be without consent. See the metrics section in PRODUCT_REVIEW.md for a privacy-preserving approach.
+
+## 11. Cycle insights (app/lib/insights.dart)
+
+Tested in `app/test/insights_test.dart` (23 tests). None of these change the next-period date.
+
+### 11.1 Cycle health check
+
+Compares recent logs with published reference ranges. It only looks at cycles and periods that
+started in the last year, at most the last 6. It is off while estimates are paused.
+
+| Check | Flagged when | Limits |
+|---|---|---|
+| How often periods come | 2 or more of the last 6 cycles are outside the range. Cycles over 60 days count (a long gap is what this looks for); cycles under 15 days don't (nearly always an extra start). | 24–38 days. Under 18: 21–45. |
+| How regular cycles are | Shortest to longest used cycle in the last year differs by more than the limit. Needs 3 cycles. | 18–25: 9 days. 26–41: 7. 42–45: 9. No age given: 9. Not checked under 18, over 45 or in perimenopause. |
+| How long periods last | 2 or more of the last 6 periods with a known length last longer than the limit. | 8 days. Under 18: 7. |
+| Time since the last period | No new start for 90 days or more. | 90 days |
+
+Sources: FIGO 2018 normal limits of menstruation (Munro et al., *Int J Gynaecol Obstet* 2018),
+as summarised in AAFP, "Abnormal Uterine Bleeding in Premenopausal Women" (2019). For under 18:
+ACOG Committee Opinion 651, "Menstruation in Girls and Adolescents: Using the Menstrual Cycle as
+a Vital Sign".
+
+- A finding must repeat, because one unusual cycle or period on its own is common.
+- Every flag says it is worth mentioning to a doctor and is not a diagnosis, and names common
+  harmless causes. Flags appear on Today as "A note about your recent logs", and the user can hide them.
+- The age range is optional, stored encrypted with the other settings, and only changes which
+  limits apply. With no age given the most lenient adult limit is used, so nobody is flagged
+  because of an age they didn't give.
+- This replaces the earlier prompt for 2 of the last 3 cycles outside 21–35 days. Cycles of
+  36–38 days are within the FIGO range and are no longer flagged.
+
+### 11.2 Usual period length
+
+The median length of the last 6 periods with a known end (recorded or inferred from bleeding),
+with the shortest and longest of them. It needs 2 periods. Today shows it during a period:
+"Your periods usually last 5 days (4–6)".
+
+### 11.3 Track record
+
+For each of the user's last 6 periods, the next-period estimate is recomputed with today's
+method from only the cycles recorded before it, exactly as the app works going forward. Cycles
+that wouldn't be used (excluded, implausible or before a life-situation change) and withheld
+estimates are skipped. The app reports how many periods started inside the range, how many
+within 2 days of the middle date, and the typical (median) and largest miss. It needs 3 checked
+periods.
+
+### 11.4 Ovulation (LH) tests
+
+The daily check-in has an optional "Ovulation test (LH)" row, shown when fertility estimates
+are on. Results are stored as `measures['lh']` = `positive` or `negative`.
+
+- **This cycle.** The first positive test from cycle day 6 to today moves the estimated
+  ovulation to the next day, because ovulation usually follows the LH surge within about a day
+  and a half. The fertile window becomes the 5 days before that plus the day itself. Later
+  cycles go back to the calendar rule.
+- **Personal luteal phase.** For each used cycle with a positive test from cycle day 6:
+  luteal days = next start − (test day + 1). Values outside 7–19 days are ignored. With 2 or more
+  such cycles (of the last 6), their median replaces the 14-day default for ovulation and the
+  fertile window.
+- **Not yet used for period dates.** Predicting the next period from ovulation plus the
+  personal luteal phase may be more accurate, but it hasn't been tested on data. The Marquette
+  data has monitor-measured ovulation days, so `evaluate.py` can test it before the period date
+  uses it.
+
+### 11.5 Late-period guidance
+
+When today is past the estimated range, the explainer says how many of the user's last 12 used
+cycles had already started by today's cycle day (with 3 or more cycles). It then gives calm next
+steps: late periods are common and have everyday causes, most home pregnancy tests can be used
+from the first day of a missed period, and talk to a doctor after 90 days or if worried. It
+avoids alarm language.
