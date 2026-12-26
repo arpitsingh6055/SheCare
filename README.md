@@ -75,7 +75,7 @@ is too irregular to give a fair guess.
 - **Your data, your exit.** An encrypted backup with a separate recovery key. A PDF or CSV export
   for a doctor, with an explanation before anything is written unencrypted. *Delete all* wipes
   the database, keys, settings and reminders.
-- **Life situations.** Hormonal contraception, pregnancy, postpartum and perimenopause pause the
+- **Life situations.** Hormonal contraception, pregnancy and postpartum pause the
   estimates, because bleeding then often doesn't follow a cycle.
 
 ## How it works
