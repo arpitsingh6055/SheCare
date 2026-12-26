@@ -2,10 +2,14 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'cycle_engine.dart';
 import 'domain.dart';
+import 'health.dart';
+import 'ui/tokens.dart';
 import 'vault.dart';
 import 'modes.dart';
 
@@ -32,7 +36,7 @@ String csvCell(dynamic value) {
 String csvReport(List<DailyLog> logs, Set<String> fields) {
   final headers = [
     'date',
-    if (fields.contains('Cycles')) ...['period_start', 'excluded_cycle'],
+    if (fields.contains('Cycles')) ...['period_start', 'period_end', 'period_end_estimated', 'excluded_cycle'],
     if (fields.contains('Bleeding')) ...['flow', 'clots'],
     if (fields.contains('Pain')) ...['pain_0_10', 'pain_regions'],
     if (fields.contains('Symptoms')) 'tags',
@@ -45,7 +49,7 @@ String csvReport(List<DailyLog> logs, Set<String> fields) {
     ...logs.map(
       (l) => [
         l.date,
-        if (fields.contains('Cycles')) ...[l.periodStart, l.excluded],
+        if (fields.contains('Cycles')) ...[l.periodStart, l.periodEnd, isEndEstimated(l), l.excluded],
         if (fields.contains('Bleeding')) ...[l.flow, l.clots],
         if (fields.contains('Pain')) ...[
           l.pain,
@@ -58,9 +62,11 @@ String csvReport(List<DailyLog> logs, Set<String> fields) {
         if (fields.contains('Measurements'))
           jsonEncode({
             for (final e in l.measures.entries)
-              if (!['medications', 'supplements'].contains(e.key) &&
+              if (!['medications', 'supplements', lhTestKey, legacyOvulationTestKey, periodEndEstimatedKey]
+                      .contains(e.key) &&
                   !e.key.startsWith('pain:'))
                 e.key: e.value,
+            if (lhResult(l) != null) lhTestKey: lhResult(l),
           }),
         if (fields.contains('Medications')) ...[
           l.measures['medications'],
@@ -113,38 +119,59 @@ Future<Uint8List> makePdf(String title, List<String> paragraphs) async {
   return doc.save();
 }
 
-List<String> reportText(List<DailyLog> logs, Set<String> fields, String range) {
-  final cycles = cyclesFrom(logs);
-  final lengths = cycles.map((c) => c.length).toList()..sort();
+List<String> reportText(
+  List<DailyLog> logs,
+  Set<String> fields,
+  String range, {
+  Map<String, dynamic> settings = const {},
+  DateTime? today,
+}) {
+  final asOf = day(today ?? DateTime.now());
+  final periods = periodsFrom(logs, asOf);
+  final allCycles = cyclesOf(
+    periods,
+    logs,
+    contextSince: settings['contextSince'] as String?,
+  );
+  final used = allCycles.where((c) => c.used).toList();
+  final lengths = used.map((c) => c.length).toList()..sort();
+  final excludedCount = allCycles.length - used.length;
   return [
     'Date range: $range\n${logs.length} days recorded. Missing dates do not imply symptom-free days.',
     if (fields.contains('Cycles'))
       lengths.isEmpty
-          ? 'No completed cycles within this range.'
-          : '${cycles.length} completed cycles. Length range ${lengths.first}–${lengths.last} days; mean ${(lengths.reduce((a, b) => a + b) / lengths.length).toStringAsFixed(1)} days. Exclusions remain marked in the daily records.',
+          ? (allCycles.isEmpty
+              ? 'No completed cycles within this range.'
+              : '${allCycles.length} recorded cycle(s), none usable for estimates (out of 15–60 day range, excluded, or before context change).')
+          : '${lengths.length} usable cycle${lengths.length == 1 ? '' : 's'} (of ${allCycles.length} recorded${excludedCount > 0 ? ', $excludedCount not used in estimates' : ''}). Length range ${lengths.first}–${lengths.last} days; mean ${(lengths.reduce((a, b) => a + b) / lengths.length).toStringAsFixed(1)} days. Exclusions remain marked in the daily records.',
     'Self-recorded observations for discussion with a clinician. No diagnosis is inferred.',
     for (final l in logs)
       [
         l.date,
         if (fields.contains('Cycles') && l.periodStart)
           'Period start${l.excluded ? ' (excluded from predictions)' : ''}',
-        if (fields.contains('Cycles') && l.periodEnd) 'Period end',
+        if (fields.contains('Cycles') && l.periodEnd)
+          isEndEstimated(l) ? 'Period end (estimated from usual length, not recorded)' : 'Period end',
         if (fields.contains('Bleeding')) 'Flow: ${l.flow}; clots: ${l.clots}',
         if (fields.contains('Pain')) 'Pain: ${l.pain}/10',
         if (fields.contains('Pain'))
           ...l.measures.entries
               .where((e) => e.key.startsWith('pain:') && e.value != null)
               .map((e) => '${e.key}: ${e.value}/10'),
-        if (fields.contains('Symptoms')) 'Symptoms: ${l.tags.join(', ')}',
-        if (fields.contains('Measurements'))
+        if (fields.contains('Symptoms'))
+          'Symptoms: ${l.tags.map(canonicalTag).toSet().join(', ')}',
+        if (fields.contains('Measurements')) ...[
+          if (lhResult(l) != null) 'Ovulation test (LH): ${lhResult(l)}',
           ...l.measures.entries
               .where(
                 (e) =>
-                    !['medications', 'supplements'].contains(e.key) &&
+                    !['medications', 'supplements', lhTestKey, legacyOvulationTestKey, periodEndEstimatedKey]
+                        .contains(e.key) &&
                     !e.key.startsWith('pain:') &&
                     e.value != null,
               )
               .map((e) => '${e.key}: ${e.value}'),
+        ],
         if (fields.contains('Medications'))
           'Medications: ${l.measures['medications'] ?? 'not recorded'}\nSupplements: ${l.measures['supplements'] ?? 'not recorded'}',
         if (fields.contains('Notes') && l.notes.isNotEmpty) 'Notes: ${l.notes}',
@@ -162,8 +189,11 @@ class ReportsPage extends StatefulWidget {
 
 class _ReportsPageState extends State<ReportsPage> {
   Future<void> export(String method, Map<String, dynamic> args) async {
+    setState(() => done = null);
     try {
-      await files.invokeMethod(method, args);
+      final result = await files.invokeMethod<Object?>(method, args);
+      // The system picker returns false when it is closed without saving.
+      if (mounted && method == 'saveFile' && result != false) setState(() => done = 'Saved ${args['name']}.');
     } catch (_) {
       if (mounted) {
         setState(
@@ -176,15 +206,22 @@ class _ReportsPageState extends State<ReportsPage> {
   List<DailyLog> logs = [];
   Map<String, dynamic> settings = {};
   late Set<String> selected = widget.snapshot ? {} : reportFields.toSet();
-  DateTimeRange range = DateTimeRange(
-    start: DateTime.now().subtract(const Duration(days: 30)),
-    end: DateTime.now(),
-  );
+
+  /// Months back from today, or null for dates picked by hand.
+  int? months = 3;
+  late DateTimeRange range = lastMonths(3);
+  static DateTimeRange lastMonths(int n) {
+    final now = DateTime.now();
+    // Clamp to the target month's last day (31 May minus 3 months is 28 Feb).
+    final last = DateTime(now.year, now.month - n + 1, 0).day;
+    return DateTimeRange(start: DateTime(now.year, now.month - n, now.day > last ? last : now.day), end: now);
+  }
+
   final note = TextEditingController();
   bool busy = false;
   bool ready = false;
   String accessiblePreview = '';
-  String? error;
+  String? error, done;
   Uint8List? pdf;
   List<Uint8List> pages = [];
   @override
@@ -221,6 +258,8 @@ class _ReportsPageState extends State<ReportsPage> {
           .toList()
         ..sort((a, b) => a.date.compareTo(b.date));
   void invalidate() {
+    error = null;
+    done = null;
     pdf = null;
     pages = [];
   }
@@ -250,6 +289,7 @@ class _ReportsPageState extends State<ReportsPage> {
               filtered,
               selected,
               '${dateKey(range.start)} to ${dateKey(range.end)}',
+              settings: settings,
             );
       final result = await makePdf(
         widget.snapshot ? 'A note for you' : 'SheCare · doctor summary',
@@ -276,125 +316,140 @@ class _ReportsPageState extends State<ReportsPage> {
     }
   }
 
+  Future<void> pickRange() async {
+    final r = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(1970),
+      lastDate: DateTime.now(),
+      initialDateRange: range,
+    );
+    if (r == null || !mounted) return;
+    setState(() {
+      range = r;
+      months = null;
+      invalidate();
+    });
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(
-        widget.snapshot ? 'Share a snapshot' : 'Doctor reports & export',
-      ),
-    ),
-    body: ListView(
-      padding: const EdgeInsets.all(24),
+  Widget build(BuildContext context) {
+    final f = DateFormat('MMM d, yyyy');
+    final soft = context.type.bodyMedium?.copyWith(color: context.tone.inkSoft);
+    const gap = SizedBox(height: Space.md);
+    return PageFrame(
+      title: widget.snapshot ? 'Share a snapshot' : 'Doctor reports & export',
+      intro: widget.snapshot
+          ? 'Only the items you choose appear. Nothing is shared automatically.'
+          : 'Choose dates and what to include, then check every page before saving.',
       children: [
-        Text(
-          widget.snapshot
-              ? 'Only the items you choose appear. Nothing is shared automatically.'
-              : 'Select a date range and fields, then inspect every page before saving.',
-        ),
         if (!widget.snapshot)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text('${dateKey(range.start)} — ${dateKey(range.end)}'),
-            trailing: const Icon(Icons.date_range),
-            onTap: () async {
-              final r = await showDateRangePicker(
-                context: context,
-                firstDate: DateTime(1970),
-                lastDate: DateTime.now(),
-                initialDateRange: range,
-              );
-              if (r != null) {
-                setState(() {
-                  range = r;
-                  invalidate();
-                });
-              }
-            },
+          PageSection(
+            title: 'Dates',
+            children: [
+              Wrap(
+                spacing: Space.sm,
+                children: [
+                  for (final (n, label) in const [(1, '1 month'), (3, '3 months'), (6, '6 months'), (12, '1 year')])
+                    ChoiceChip(
+                      label: Text(label),
+                      selected: months == n,
+                      onSelected: (_) => setState(() {
+                        months = n;
+                        range = lastMonths(n);
+                        invalidate();
+                      }),
+                    ),
+                  ChoiceChip(label: const Text('Custom'), selected: months == null, onSelected: (_) => pickRange()),
+                ],
+              ),
+              const SizedBox(height: Space.sm),
+              Text('${f.format(range.start)} to ${f.format(range.end)}', style: context.type.titleMedium),
+              if (ready) Text(filtered.length == 1 ? '1 day logged' : '${filtered.length} days logged', style: soft),
+            ],
           ),
-        for (final field
-            in widget.snapshot ? ['Current phase', 'My note'] : reportFields)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(field),
-            value: selected.contains(field),
-            onChanged: (v) => setState(() {
-              v == true ? selected.add(field) : selected.remove(field);
-              invalidate();
-            }),
-          ),
-        if (widget.snapshot && selected.contains('My note'))
-          TextField(
-            controller: note,
-            maxLength: 500,
-            maxLines: 3,
-            decoration: const InputDecoration(labelText: 'Your note'),
-            onChanged: (_) => setState(invalidate),
-          ),
-        if (error != null)
-          Text(
-            error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        FilledButton(
-          onPressed: busy || !ready ? null : preview,
-          child: Text(busy ? 'Preparing…' : 'Preview exact PDF'),
-        ),
-        for (var i = 0; i < pages.length; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Semantics(
-              label:
-                  'Report page ${i + 1}. The selected text is also available below.',
-              child: Image.memory(pages[i]),
+        PageSection(
+          title: 'Include',
+          children: [
+            Wrap(
+              spacing: Space.sm,
+              children: [
+                for (final field in widget.snapshot ? ['Current phase', 'My note'] : reportFields)
+                  FilterChip(
+                    label: Text(field),
+                    selected: selected.contains(field),
+                    onSelected: (v) => setState(() {
+                      v ? selected.add(field) : selected.remove(field);
+                      invalidate();
+                    }),
+                  ),
+              ],
             ),
-          ),
-        if (pdf != null) ...[
-          const Text(
-            'This export is readable outside SheCare. Recipients can save or forward it; you cannot revoke their copy. Check the preview for unsupported characters.',
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            icon: const Icon(Icons.save_alt),
-            label: const Text('Save PDF'),
-            onPressed: () async {
-              await export('saveFile', {
-                'bytes': pdf,
-                'mime': 'application/pdf',
-                'name': widget.snapshot ? 'snapshot.pdf' : 'avela-report.pdf',
-              });
-            },
-          ),
-          if (widget.snapshot)
-            OutlinedButton.icon(
-              icon: const Icon(Icons.share_outlined),
-              label: const Text('Share this snapshot'),
-              onPressed: () async {
-                await export('shareFile', {
+            if (widget.snapshot && selected.contains('My note')) ...[
+              gap,
+              TextField(
+                controller: note,
+                maxLength: 500,
+                maxLines: 3,
+                decoration: const InputDecoration(labelText: 'Your note'),
+                onChanged: (_) => setState(invalidate),
+              ),
+            ],
+          ],
+        ),
+        if (error != null) ...[Notice(error!, kind: NoticeKind.problem), gap],
+        if (pdf == null)
+          FilledButton(onPressed: busy || !ready ? null : preview, child: Text(busy ? 'Preparing…' : 'Preview exact PDF')),
+        if (pdf != null)
+          PageSection(
+            title: 'Preview',
+            children: [
+              for (var i = 0; i < pages.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.md),
+                  child: Semantics(
+                    label: 'Report page ${i + 1}. The selected text is also available below.',
+                    child: ClipRRect(borderRadius: BorderRadius.circular(Radii.sm), child: Image.memory(pages[i])),
+                  ),
+                ),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text('Read as text'),
+                children: [SelectableText(accessiblePreview)],
+              ),
+              gap,
+              const Notice(
+                'This export is readable outside SheCare. Recipients can save or forward it; you cannot revoke their copy. Check the preview for unsupported characters.',
+              ),
+              gap,
+              if (done != null) ...[Notice(done!, kind: NoticeKind.success), gap],
+              FilledButton.icon(
+                icon: const Icon(Icons.save_alt),
+                label: const Text('Save PDF'),
+                onPressed: () => export('saveFile', {
                   'bytes': pdf,
                   'mime': 'application/pdf',
-                  'name': 'snapshot.pdf',
-                });
-              },
-            ),
-          if (!widget.snapshot)
-            OutlinedButton(
-              onPressed: () async {
-                await export('saveFile', {
-                  'bytes': Uint8List.fromList(
-                    utf8.encode(csvReport(filtered, selected)),
-                  ),
-                  'mime': 'text/csv',
-                  'name': 'avela-records.csv',
-                });
-              },
-              child: const Text('Save selected fields as CSV'),
-            ),
-          ExpansionTile(
-            title: const Text('Accessible text preview'),
-            children: [SelectableText(accessiblePreview)],
+                  'name': widget.snapshot ? 'snapshot.pdf' : 'avela-report.pdf',
+                }),
+              ),
+              const SizedBox(height: Space.sm),
+              if (widget.snapshot)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.share_outlined),
+                  label: const Text('Share this snapshot'),
+                  onPressed: () => export('shareFile', {'bytes': pdf, 'mime': 'application/pdf', 'name': 'snapshot.pdf'}),
+                )
+              else
+                OutlinedButton(
+                  onPressed: () => export('saveFile', {
+                    'bytes': Uint8List.fromList(utf8.encode(csvReport(filtered, selected))),
+                    'mime': 'text/csv',
+                    'name': 'avela-records.csv',
+                  }),
+                  child: const Text('Save as CSV instead'),
+                ),
+            ],
           ),
-        ],
       ],
-    ),
-  );
+    );
+  }
 }

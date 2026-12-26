@@ -9,6 +9,7 @@
 import 'dart:math' as math;
 
 import 'domain.dart';
+export 'domain.dart' show lhTestKey, lhResult, setLhResult, normalizeLhValue, periodEndEstimatedKey, isEndEstimated, setPeriodEnd;
 
 /// Flow values that count as menstrual bleeding. Spotting does not.
 const bleedingFlows = {'Light', 'Medium', 'Heavy'};
@@ -78,12 +79,17 @@ class Period {
 
   /// True when the end was inferred rather than recorded by the user.
   final bool endInferred;
-  const Period(this.start, this.end, {this.endInferred = false});
+
+  /// True when the end came from the user's "usually lasts N days" answer
+  /// rather than a remembered date (see [periodEndEstimatedKey]).
+  final bool endFromUsual;
+  const Period(this.start, this.end, {this.endInferred = false, this.endFromUsual = false});
   bool get ongoing => end == null;
 
   /// False when the end was inferred but no bleeding after the first day was
-  /// logged, so the real length is unknown.
-  bool get lengthKnown => end != null && !(endInferred && end == start);
+  /// logged, or when it was filled in from a usual length, so the real length
+  /// is unknown.
+  bool get lengthKnown => end != null && !endFromUsual && !(endInferred && end == start);
   int lengthOn(DateTime today) =>
       (end ?? day(today)).difference(start).inDays + 1;
   bool contains(DateTime d) {
@@ -174,6 +180,11 @@ class Estimate {
       : earliest.subtract(Duration(days: lutealDays + 5));
   DateTime get fertileEnd => lhPositive != null ? ovulation : latest.subtract(Duration(days: lutealDays));
 
+  /// Extreme predicted cycle lengths (<20d or >60d) suppress calendar
+  /// ovulation and fertile-window estimates because follicular/luteal math
+  /// breaks down (Gate 2). Next-period dates remain unaffected.
+  bool get fertilitySuppressed => cycleLength < 20 || cycleLength > maxUsableCycle;
+
   /// The same estimate shifted forward by [cycles] whole cycles. A positive
   /// test belongs to this cycle only, so later cycles don't carry it.
   Estimate shifted(int cycles) {
@@ -212,10 +223,6 @@ class Estimate {
   );
 }
 
-/// Key in [DailyLog.measures] for an ovulation (LH) test result:
-/// 'positive' or 'negative'.
-const lhTestKey = 'lh';
-
 /// A positive test in the first days of a cycle is ignored: it is almost
 /// always a test misread during the period, or one logged on the wrong day.
 const lhEarliestCycleDay = 6;
@@ -236,7 +243,8 @@ class PersonalLuteal {
 
 DateTime? _firstPositive(Map<String, DailyLog> byDate, DateTime from, DateTime untilExclusive) {
   for (var d = from; d.isBefore(untilExclusive); d = d.add(const Duration(days: 1))) {
-    if (byDate[dateKey(d)]?.measures[lhTestKey] == 'positive') return d;
+    final log = byDate[dateKey(d)];
+    if (log != null && lhResult(log) == 'positive') return d;
   }
   return null;
 }
@@ -356,7 +364,8 @@ List<Period> periodsFrom(List<DailyLog> logs, DateTime today) {
       if (d.difference(start).inDays > 45) break;
     }
     if (end != null) {
-      result.add(Period(start, end));
+      final usual = isEndEstimated(byDate[dateKey(end)]!);
+      result.add(Period(start, end, endInferred: usual, endFromUsual: usual));
       continue;
     }
     final age = day(today).difference(start).inDays;
@@ -595,7 +604,7 @@ class CalendarModel {
       if (!d.isBefore(e.earliest) && !d.isAfter(e.latest)) {
         return DayInfo(DayKind.predicted, logged: logged);
       }
-      if (showFertility) {
+      if (showFertility && !e.fertilitySuppressed) {
         if (d == e.ovulation) return DayInfo(DayKind.ovulation, logged: logged);
         if (!d.isBefore(e.fertileStart) && !d.isAfter(e.fertileEnd)) {
           return DayInfo(DayKind.fertile, logged: logged);

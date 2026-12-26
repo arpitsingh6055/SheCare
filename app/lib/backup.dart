@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 
 import 'domain.dart';
+import 'insights.dart' show ageRanges;
+import 'modes.dart' show contexts, contraceptionMethods;
 
 class BackupCodec {
   static const maxBytes = 20 * 1024 * 1024;
@@ -171,6 +173,11 @@ class BackupCodec {
             !['Negative', 'Positive', 'Unclear'].contains(value)) {
           throw const FormatException('Invalid test observation');
         }
+        if (e.key == lhTestKey &&
+            value != null &&
+            normalizeLhValue(value) == null) {
+          throw const FormatException('Invalid LH test observation');
+        }
         if (['energy', 'mood'].contains(e.key) &&
             value is num &&
             (value < 1 || value > 5)) {
@@ -208,16 +215,32 @@ class BackupCodec {
       'goal',
       'context',
       'contextSince',
+      'ageRange',
+      'pregnancyLmp',
+      'pregnancyDue',
+      'pregnancyPrevContext',
+      'pregnancyPrevSince',
       'backupKey',
+      'contraceptionMethod',
     ]) {
       if (s[key] != null && s[key] is! String) {
         throw const FormatException('Invalid preference type');
       }
     }
-    if (s['contextSince'] != null &&
-        (dateKey(civilDate(s['contextSince'] as String)) !=
-            s['contextSince'])) {
-      throw const FormatException('Invalid context date');
+    if (s['fertility'] != null && s['fertility'] is! bool) {
+      throw const FormatException('Invalid fertility preference');
+    }
+    if (s['ageRange'] != null && !ageRanges.contains(s['ageRange'])) {
+      throw const FormatException('Invalid age range');
+    }
+    if (s['pregnancyPrevContext'] != null && !contexts.contains(s['pregnancyPrevContext'])) {
+      throw const FormatException('Invalid context');
+    }
+    for (final dateField in ['contextSince', 'pregnancyLmp', 'pregnancyDue', 'pregnancyPrevSince']) {
+      if (s[dateField] != null &&
+          (dateKey(civilDate(s[dateField] as String)) != s[dateField])) {
+        throw const FormatException('Invalid date preference');
+      }
     }
   }
 
@@ -226,17 +249,23 @@ class BackupCodec {
       'theme': settings['theme'],
     if (['Understand my patterns', 'Track symptoms'].contains(settings['goal']))
       'goal': settings['goal'],
-    if ([
-      'Unspecified',
-      'Natural cycles',
-      'Hormonal contraception',
-      'Postpartum / breastfeeding',
-      'Perimenopause',
-      'Pregnancy / pause',
-    ].contains(settings['context']))
+    if (contexts.contains(settings['context']))
       'context': settings['context'],
     if (settings['contextSince'] != null)
       'contextSince': settings['contextSince'],
+    if (settings['ageRange'] != null && ageRanges.contains(settings['ageRange']))
+      'ageRange': settings['ageRange'],
+    if (settings['fertility'] is bool) 'fertility': settings['fertility'],
+    if (contraceptionMethods.contains(settings['contraceptionMethod']))
+      'contraceptionMethod': settings['contraceptionMethod'],
+    if (settings['pregnancyLmp'] != null) 'pregnancyLmp': settings['pregnancyLmp'],
+    if (settings['pregnancyDue'] != null) 'pregnancyDue': settings['pregnancyDue'],
+    if (settings['pregnancyPrevContext'] != null && contexts.contains(settings['pregnancyPrevContext']))
+      'pregnancyPrevContext': settings['pregnancyPrevContext'],
+    if (settings['pregnancyPrevSince'] != null)
+      'pregnancyPrevSince': settings['pregnancyPrevSince'],
+    if (settings['dismissedAlerts'] != null)
+      'dismissedAlerts': List<String>.from(settings['dismissedAlerts'] as List),
     if (settings['customTags'] != null) 'customTags': settings['customTags'],
     if (settings['modes'] != null)
       'modes': (settings['modes'] as List)

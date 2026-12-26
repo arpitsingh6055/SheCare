@@ -30,6 +30,10 @@ Future<List<int>> derivePin(Map<String, String> input) async =>
 /// Argon2id key derivation and the retry delay are what slow down guessing.
 final pinPattern = RegExp(r'^\d{4,12}$');
 
+/// New PINs (onboarding, Settings) are exactly 4 digits. Longer PINs set by
+/// earlier versions still unlock ([pinPattern]) until the user changes them.
+final newPinPattern = RegExp(r'^\d{4}$');
+
 class Vault {
   final storage = const FlutterSecureStorage(
     aOptions: AndroidOptions(
@@ -100,7 +104,7 @@ class Vault {
   /// Turns the app lock on, or changes the PIN. The space must be open.
   Future<void> setPin(String pin) async {
     if (_key == null) throw StateError('Unlock first');
-    if (!pinPattern.hasMatch(pin)) throw ArgumentError('Use 4–12 digits');
+    if (!newPinPattern.hasMatch(pin)) throw ArgumentError('Use 4 digits');
     await storage.write(key: 'envelope', value: jsonEncode(await _wrap(pin, _key!, _dbName)));
     await storage.write(key: 'pinLength', value: '${pin.length}');
     await storage.delete(key: 'deviceKey');
@@ -120,12 +124,19 @@ class Vault {
   /// Length of the app PIN, so the lock screen can open as soon as that many
   /// digits are typed. Null for a PIN set before this was recorded; it is
   /// filled in on the next successful unlock.
+  /// When the wrong-PIN delay ends, or null when unlocking is allowed now.
+  Future<DateTime?> lockedUntil() async {
+    final until = int.tryParse(await storage.read(key: 'retryAfter') ?? '') ?? 0;
+    final t = DateTime.fromMillisecondsSinceEpoch(until);
+    return t.isAfter(DateTime.now()) ? t : null;
+  }
+
   Future<int?> pinLength() async => int.tryParse(await storage.read(key: 'pinLength') ?? '');
   Future<void> create(String pin) async {
     final generation = _generation;
     if (await exists()) throw StateError('Vault already exists');
-    if (!pinPattern.hasMatch(pin)) {
-      throw ArgumentError('Use 4–12 digits');
+    if (!newPinPattern.hasMatch(pin)) {
+      throw ArgumentError('Use 4 digits');
     }
     final salt = base64Encode(randomBytes(16));
     final key = base64Encode(randomBytes(32));
@@ -139,6 +150,7 @@ class Vault {
       value: jsonEncode({
         'salt': salt,
         'box': base64Encode(box.concatenation()),
+        'database': 'avela.db',
       }),
     );
     await storage.write(key: 'pinLength', value: '${pin.length}');
@@ -151,10 +163,15 @@ class Vault {
 
   Future<void> unlock(String pin) async {
     final generation = _generation;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     final until =
         int.tryParse(await storage.read(key: 'retryAfter') ?? '0') ?? 0;
-    if (DateTime.now().millisecondsSinceEpoch < until) {
-      throw StateError('Too many tries. Wait a few seconds, then try again.');
+    if (nowMs < until) {
+      final secs = ((until - nowMs) / 1000).ceil();
+      final wait = secs >= 60
+          ? 'about ${(secs / 60).ceil()} minute${(secs / 60).ceil() == 1 ? '' : 's'}'
+          : '$secs second${secs == 1 ? '' : 's'}';
+      throw StateError('Too many tries. Wait $wait, then try again.');
     }
     final envelope = jsonDecode(
       (await storage.read(key: 'envelope'))!,
@@ -270,11 +287,44 @@ class Vault {
     await _db!.delete('logs', where: 'date = ?', whereArgs: [date]);
   }
 
+  /// Writes and deletes several day records as one transaction, so a period
+  /// edit (and its undo) is never left half applied.
+  Future<void> saveAll(List<DailyLog> save, List<String> delete) async {
+    final db = _db;
+    if (db == null) {
+      // Test doubles override save/delete without a database.
+      for (final l in save) {
+        await this.save(l);
+      }
+      for (final d in delete) {
+        await this.delete(d);
+      }
+      return;
+    }
+    for (final log in save) {
+      if (log.pain < 0 || log.pain > 10 || civilDate(log.date).isAfter(day(DateTime.now()))) {
+        throw ArgumentError('Invalid log');
+      }
+    }
+    await db.transaction((tx) async {
+      for (final log in save) {
+        await tx.insert('logs', {'date': log.date, 'body': jsonEncode(log.toJson())}, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      for (final d in delete) {
+        await tx.delete('logs', where: 'date = ?', whereArgs: [d]);
+      }
+    });
+  }
+
   Future<Map<String, dynamic>> settings() async => {
     for (final row in await _db!.query('settings'))
       row['name'] as String: jsonDecode(row['body'] as String),
   };
   Future<void> set(String name, dynamic value) async {
+    if (value == null) {
+      await _db!.delete('settings', where: 'name = ?', whereArgs: [name]);
+      return;
+    }
     await _db!.insert('settings', {
       'name': name,
       'body': jsonEncode(value),
@@ -331,7 +381,7 @@ class Vault {
 
   Future<void> recover(Map<String, dynamic> payload, String pin) async {
     BackupCodec.validate(payload);
-    if (!pinPattern.hasMatch(pin)) {
+    if (!newPinPattern.hasMatch(pin)) {
       throw ArgumentError('Invalid PIN');
     }
     final generation = _generation;

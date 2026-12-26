@@ -95,7 +95,7 @@ List<ReminderEvent> plan(CycleState state, ReminderPrefs prefs, DateTime today, 
     add('period', e.earliest.subtract(const Duration(days: 2)), 'Period may start soon',
         'Your next period could start from ${_short(e.earliest)}. This is an estimate.');
   }
-  if (prefs.fertile && fertility && state.status != Status.late) {
+  if (prefs.fertile && fertility && !e.fertilitySuppressed && state.status != Status.late) {
     add('fertile', e.fertileStart, 'Estimated fertile days begin',
         'Calendar estimate only. It cannot confirm ovulation and is not contraception.');
   }

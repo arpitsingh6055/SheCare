@@ -1,0 +1,41 @@
+﻿00:01 +95: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P0-1: LH / ovulation test unified schema AdvancedLog reads canonical LH state logged in CheckInSheet
+00:01 +96: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P0-1: LH / ovulation test unified schema AdvancedLog reads canonical LH state logged in CheckInSheet
+00:01 +97: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P0-1: LH / ovulation test unified schema AdvancedLog reads canonical LH state logged in CheckInSheet
+00:01 +98: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P0-1: LH / ovulation test unified schema AdvancedLog reads canonical LH state logged in CheckInSheet
+00:01 +99: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P0-1: LH / ovulation test unified schema AdvancedLog reads canonical LH state logged in CheckInSheet
+00:01 +100: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P0-1: LH / ovulation test unified schema AdvancedLog reads canonical LH state logged in CheckInSheet
+00:01 +101: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P0-1: LH / ovulation test unified schema AdvancedLog reads canonical LH state logged in CheckInSheet
+00:01 +102: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P0-1: LH / ovulation test unified schema AdvancedLog reads canonical LH state logged in CheckInSheet
+00:01 +103: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P0-1: LH / ovulation test unified schema AdvancedLog reads canonical LH state logged in CheckInSheet
+00:01 +104: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P0-1: LH / ovulation test unified schema AdvancedLog reads canonical LH state logged in CheckInSheet
+00:01 +105: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P0-1: LH / ovulation test unified schema AdvancedLog reads canonical LH state logged in CheckInSheet
+00:02 +106: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P0-1: LH / ovulation test unified schema AdvancedLog reads canonical LH state logged in CheckInSheet
+00:02 +107: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P0-1: LH / ovulation test unified schema AdvancedLog reads canonical LH state logged in CheckInSheet
+00:02 +108: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Shell tabs layout & a11y @ 412x915 scale=1.0 dark
+00:02 +109: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Shell tabs layout & a11y @ 412x915 scale=1.0 dark
+00:02 +110: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Shell tabs layout & a11y @ 412x915 scale=1.0 dark
+00:02 +111: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Shell tabs layout & a11y @ 412x915 scale=1.0 dark
+00:02 +112: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/widget_test.dart: today shows cycle day and next period with typical-cycle basis
+00:02 +113: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/widget_test.dart: today shows cycle day and next period with typical-cycle basis
+00:02 +114: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/widget_test.dart: today shows cycle day and next period with typical-cycle basis
+00:02 +115: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/widget_test.dart: today shows cycle day and next period with typical-cycle basis
+00:02 +116: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/widget_test.dart: today shows cycle day and next period with typical-cycle basis
+00:02 +117: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Shell tabs layout & a11y @ 412x915 scale=2.0 light
+00:02 +118: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P1: Pregnancy Mode & CheckInSheet cleanup Pregnancy Mode shows gestational age on Today, hides Log period, and strips BBT/LH in AdvancedLog
+00:02 +119: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P1: Pregnancy Mode & CheckInSheet cleanup Pregnancy Mode shows gestational age on Today, hides Log period, and strips BBT/LH in AdvancedLog
+00:02 +120: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P1: Pregnancy Mode & CheckInSheet cleanup Pregnancy Mode shows gestational age on Today, hides Log period, and strips BBT/LH in AdvancedLog
+00:02 +121: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P1: Pregnancy Mode & CheckInSheet cleanup Pregnancy Mode shows gestational age on Today, hides Log period, and strips BBT/LH in AdvancedLog
+00:03 +122: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P1: Pregnancy Mode & CheckInSheet cleanup Pregnancy Mode shows gestational age on Today, hides Log period, and strips BBT/LH in AdvancedLog
+00:03 +123: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/p0_p1_red_green_test.dart: P1: Pregnancy Mode & CheckInSheet cleanup Pregnancy Mode shows gestational age on Today, hides Log period, and strips BBT/LH in AdvancedLog
+00:03 +124: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Sheets & secondary screens @ 360x640 scale=2.0 light/dark
+00:03 +125: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Sheets & secondary screens @ 360x640 scale=2.0 light/dark
+00:03 +126: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Sheets & secondary screens @ 360x640 scale=2.0 light/dark
+00:03 +127: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Sheets & secondary screens @ 360x640 scale=2.0 light/dark
+00:03 +128: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Sheets & secondary screens @ 360x640 scale=2.0 light/dark
+00:03 +129: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Sheets & secondary screens @ 360x640 scale=2.0 light/dark
+00:03 +130: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Sheets & secondary screens @ 360x640 scale=2.0 light/dark
+00:03 +131: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Sheets & secondary screens @ 360x640 scale=2.0 light/dark
+00:03 +132: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Sheets & secondary screens @ 360x640 scale=2.0 light/dark
+00:03 +133: C:/Users/sarpi/Documents/GITHUB/periods_tracker/app/test/audit_p2_baseline_test.dart: Sheets & secondary screens @ 360x640 scale=2.0 light/dark
+00:05 +134: All tests passed!
+

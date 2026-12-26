@@ -1,0 +1,20 @@
+ M app/lib/advanced.dart
+ M app/lib/backup.dart
+ M app/lib/backup_page.dart
+ M app/lib/cycle_engine.dart
+ M app/lib/domain.dart
+ M app/lib/health.dart
+ M app/lib/main.dart
+ M app/lib/modes.dart
+ M app/lib/period_actions.dart
+ M app/lib/reminders.dart
+ M app/lib/reports.dart
+ M app/lib/ui/calendar_view.dart
+ M app/lib/ui/insights_view.dart
+ M app/lib/ui/scope.dart
+ M app/lib/ui/sheets.dart
+ M app/lib/ui/today.dart
+ M app/lib/vault.dart
+?? app/test/audit_p2_baseline_test.dart
+?? app/test/p0_p1_red_green_test.dart
+?? docs/redesign/

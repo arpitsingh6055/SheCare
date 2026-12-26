@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'cycle_engine.dart';
 import 'domain.dart';
 
 const tagGroups = <String, List<String>>{
@@ -24,7 +25,7 @@ const tagGroups = <String, List<String>>{
   'Energy': [
     'Energetic',
     'Steady energy',
-    'Tired',
+    'Fatigue',
     'Exhausted',
     'Sleepy',
     'Motivated',
@@ -94,7 +95,7 @@ const tagGroups = <String, List<String>>{
     'Sweating',
   ],
   'Digestion': [
-    'Bloated',
+    'Bloating',
     'Constipation',
     'Loose stool',
     'Diarrhea',
@@ -132,7 +133,7 @@ const tagGroups = <String, List<String>>{
   'Other': [
     'Headache',
     'Migraine',
-    'Backache',
+    'Back pain',
     'Joint pain',
     'Muscle aches',
     'Hot flashes',
@@ -150,12 +151,25 @@ const tagGroups = <String, List<String>>{
 };
 const favorites = [
   'Calm',
-  'Tired',
+  'Fatigue',
   'Cramps',
-  'Bloated',
+  'Bloating',
   'Headache',
   'Breast tenderness',
 ];
+
+/// Maps legacy symptom tag names to their canonical CheckInSheet labels so
+/// Insights and templates never split counts across synonymous tags.
+const tagAliases = <String, String>{
+  'Tired': 'Fatigue',
+  'Bloated': 'Bloating',
+  'Backache': 'Back pain',
+  // Older quick check-in labels, now the same keys as the full tag list.
+  'Skin breakout': 'Acne',
+  'Low': 'Sad',
+};
+
+String canonicalTag(String tag) => tagAliases[tag] ?? tag;
 
 double? temperatureC(DailyLog log) {
   final value = log.measures['temperature'];
@@ -236,8 +250,9 @@ class DayPattern {
   const DayPattern(this.label, this.days, this.energy, this.mood, this.sleep);
 }
 
-List<DayPattern> phasePatterns(List<DailyLog> logs) {
-  final cycles = cyclesFrom(logs).where((c) => !c.excluded).toList();
+List<DayPattern> phasePatterns(List<DailyLog> logs, {DateTime? today}) {
+  final asOf = day(today ?? DateTime.now());
+  final cycles = cyclesOf(periodsFrom(logs, asOf), logs).where((c) => c.used).toList();
   final shifts = temperatureShifts(logs);
   final groups = List.generate(4, (_) => <DailyLog>[]);
   var count = 0;
@@ -285,8 +300,9 @@ List<DayPattern> phasePatterns(List<DailyLog> logs) {
   ];
 }
 
-List<DayPattern> dayPatterns(List<DailyLog> logs) {
-  final cycles = cyclesFrom(logs).where((c) => !c.excluded).toList();
+List<DayPattern> dayPatterns(List<DailyLog> logs, {DateTime? today}) {
+  final asOf = day(today ?? DateTime.now());
+  final cycles = cyclesOf(periodsFrom(logs, asOf), logs).where((c) => c.used).toList();
   if (cycles.length < 3) return [];
   final groups = List.generate(4, (_) => <DailyLog>[]);
   for (final l in logs) {
@@ -318,8 +334,9 @@ List<DayPattern> dayPatterns(List<DailyLog> logs) {
   ];
 }
 
-List<String> symptomPatterns(List<DailyLog> logs) {
-  final cycles = cyclesFrom(logs).where((c) => !c.excluded).toList();
+List<String> symptomPatterns(List<DailyLog> logs, {DateTime? today}) {
+  final asOf = day(today ?? DateTime.now());
+  final cycles = cyclesOf(periodsFrom(logs, asOf), logs).where((c) => c.used).toList();
   if (cycles.length < 3) return [];
   final early = <DailyLog>[], late = <DailyLog>[];
   for (final l in logs) {

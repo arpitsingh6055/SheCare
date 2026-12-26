@@ -7,6 +7,9 @@ import 'package:intl/intl.dart';
 import '../advanced.dart';
 import '../cycle_engine.dart';
 import '../domain.dart';
+import '../health.dart';
+import '../insights.dart';
+import '../modes.dart';
 import '../period_actions.dart';
 import 'scope.dart';
 import 'tokens.dart';
@@ -91,12 +94,121 @@ class ChoiceRow<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: Space.sm,
-    runSpacing: Space.sm,
+    runSpacing: 0,
     children: [
       for (final v in values)
         ChoiceChip(label: Text(label(v)), selected: v == selected, onSelected: (_) => onSelected(v)),
     ],
   );
+}
+
+/// Bleeding as one scale: five equal steps with a drop that fills up, so all
+/// the options are on one line and nothing moves when one is picked. Falls
+/// back to wrapping chips when large text wouldn't fit.
+class FlowPicker extends StatelessWidget {
+  final String? selected;
+  final ValueChanged<String> onSelected;
+  const FlowPicker({super.key, required this.selected, required this.onSelected});
+
+  static const levels = ['None', 'Spotting', 'Light', 'Medium', 'Heavy'];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tone;
+    if (MediaQuery.textScalerOf(context).scale(12) > 14) {
+      return ChoiceRow<String>(values: levels, selected: selected, label: (v) => v, onSelected: onSelected);
+    }
+    return Row(
+      children: [
+        for (final (i, v) in levels.indexed)
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(left: i == 0 ? 0 : 3, right: i == levels.length - 1 ? 0 : 3),
+              child: Semantics(
+                button: true,
+                selected: v == selected,
+                inMutuallyExclusiveGroup: true,
+                child: Material(
+                  color: v == selected ? t.action : t.card,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(Radii.sm + 4),
+                    side: BorderSide(color: v == selected ? t.action : t.line, width: 1.2),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onSelected(v),
+                    child: SizedBox(
+                      height: 68,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 18,
+                            height: 24,
+                            child: CustomPaint(
+                              painter: _DropPainter(
+                                fill: const [0.0, .22, .45, .7, 1.0][i],
+                                none: i == 0,
+                                color: v == selected ? (t.dark ? Palette.period : Palette.periodNight) : t.period,
+                                line: v == selected ? t.onAction : t.inkSoft,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              v,
+                              style: context.type.labelSmall?.copyWith(color: v == selected ? t.onAction : t.ink, letterSpacing: 0),
+                            ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _DropPainter extends CustomPainter {
+  final double fill;
+  final bool none;
+  final Color color, line;
+  _DropPainter({required this.fill, required this.none, required this.color, required this.line});
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width, h = s.height;
+    final drop = Path()
+      ..moveTo(w / 2, 1)
+      ..cubicTo(w * .62, h * .24, w - 1, h * .44, w - 1, h * .64)
+      ..arcToPoint(Offset(1, h * .64), radius: Radius.circular(w / 2 - 1))
+      ..cubicTo(1, h * .44, w * .38, h * .24, w / 2, 1)
+      ..close();
+    if (fill > 0) {
+      canvas.save();
+      canvas.clipPath(drop);
+      canvas.drawRect(Rect.fromLTRB(0, h * (1 - fill * .97), w, h), Paint()..color = color);
+      canvas.restore();
+    }
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round
+      ..color = none ? line : color;
+    canvas.drawPath(drop, stroke);
+    if (none) canvas.drawLine(Offset(1, h - 3), Offset(w - 1, 5), stroke);
+  }
+
+  @override
+  bool shouldRepaint(_DropPainter o) => o.fill != fill || o.color != color || o.line != line;
 }
 
 Widget fieldLabel(BuildContext context, String text) => Padding(
@@ -111,6 +223,27 @@ Future<DateTime?> pickDay(BuildContext context, {DateTime? initial, DateTime? fi
   lastDate: DateTime.now(),
   helpText: help,
 );
+
+/// Shared age-range dialog used by Settings and Insights.
+Future<void> pickAgeRange(BuildContext context, AppScope scope) async {
+  final picked = await showDialog<String>(
+    context: context,
+    builder: (c) => SimpleDialog(
+      title: const Text('Age range'),
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+          child: Text('Optional. It stays encrypted on this phone and only changes which reference ranges the cycle health check uses.'),
+        ),
+        for (final a in ageRanges)
+          SimpleDialogOption(onPressed: () => Navigator.pop(c, a), child: Text(a)),
+        SimpleDialogOption(onPressed: () => Navigator.pop(c, ''), child: const Text('Prefer not to say')),
+      ],
+    ),
+  );
+  if (picked == null) return;
+  await scope.setSetting('ageRange', picked.isEmpty ? null : picked);
+}
 
 /// "My period started" — date and flow, two taps for the common case.
 class StartPeriodSheet extends StatefulWidget {
@@ -140,7 +273,7 @@ class _StartPeriodSheetState extends State<StartPeriodSheet> {
         fieldLabel(context, 'When did it start?'),
         Wrap(
           spacing: Space.sm,
-          runSpacing: Space.sm,
+          runSpacing: 0,
           children: [
             for (final d in quick)
               ChoiceChip(label: Text(relDay(d)), selected: date == d, onSelected: (_) => setState(() => date = d)),
@@ -223,7 +356,7 @@ class _EndPeriodSheetState extends State<EndPeriodSheet> {
         fieldLabel(context, 'Last day'),
         Wrap(
           spacing: Space.sm,
-          runSpacing: Space.sm,
+          runSpacing: 0,
           children: [
             for (final d in quick)
               ChoiceChip(label: Text(relDay(d)), selected: date == d, onSelected: (_) => setState(() => date = d)),
@@ -331,8 +464,14 @@ class _EditPeriodSheetState extends State<EditPeriodSheet> {
   }
 }
 
-const symptomTags = ['Cramps', 'Fatigue', 'Bloating', 'Headache', 'Breast tenderness', 'Skin breakout', 'Back pain', 'Nausea'];
-const moodTags = ['Calm', 'Happy', 'Low', 'Irritable', 'Anxious', 'Mood swings'];
+/// Quick keys. Every one is also a tag in the full list (health.dart
+/// tagGroups), so quick and detailed logging share one set of keys.
+const symptomTags = ['Cramps', 'Fatigue', 'Bloating', 'Headache', 'Breast tenderness', 'Acne', 'Back pain', 'Nausea'];
+const moodTags = ['Calm', 'Happy', 'Sad', 'Irritable', 'Anxious', 'Mood swings'];
+
+/// Overall pain, stored in DailyLog.pain (0–10), which the severe-pain
+/// prompt and exports read.
+const painLevels = {0: 'None', 3: 'Mild', 6: 'Moderate', 9: 'Severe'};
 const energyLevels = {1: 'Low', 3: 'Okay', 5: 'High'};
 
 /// The daily check-in. Everything optional; most check-ins are a few taps.
@@ -342,6 +481,8 @@ class CheckInSheet extends StatefulWidget {
   @override
   State<CheckInSheet> createState() => _CheckInSheetState();
 }
+
+int _rank(List<DailyLog> logs, String tag) => logs.where((l) => l.tags.any((t) => canonicalTag(t) == tag)).length;
 
 class _CheckInSheetState extends State<CheckInSheet> {
   DailyLog? log;
@@ -361,8 +502,13 @@ class _CheckInSheetState extends State<CheckInSheet> {
     if (log == null) {
       final found = scope.logFor(d);
       log = found == null ? DailyLog(date: dateKey(d)) : DailyLog.fromJson(found.toJson());
-      // Legacy tag from earlier versions.
-      if (log!.tags.remove('Tired')) log!.tags.add('Fatigue');
+      // Normalize legacy symptom aliases so chips stay in sync.
+      final normalizedTags = <String>[];
+      for (final t in log!.tags) {
+        final canon = canonicalTag(t);
+        if (!normalizedTags.contains(canon)) normalizedTags.add(canon);
+      }
+      log!.tags = normalizedTags;
       note.text = log!.notes;
       noteOpen = log!.notes.isNotEmpty;
     }
@@ -372,7 +518,7 @@ class _CheckInSheetState extends State<CheckInSheet> {
     final extraTags = l.tags.where((t) => !symptomTags.contains(t) && !moodTags.contains(t)).length;
     Widget tags(List<String> values) => Wrap(
       spacing: Space.sm,
-      runSpacing: Space.sm,
+      runSpacing: 0,
       children: [
         for (final t in values)
           FilterChip(
@@ -387,21 +533,23 @@ class _CheckInSheetState extends State<CheckInSheet> {
       subtitle: 'Tap what applies. Everything is optional.',
       content: [
         fieldLabel(context, 'Bleeding'),
-        ChoiceRow<String>(
-          values: const ['None', 'Spotting', 'Light', 'Medium', 'Heavy'],
-          selected: l.flow,
-          label: (v) => v,
-          onSelected: (v) => setState(() => l.flow = v),
-        ),
-        if (bleeding && !inPeriod && !l.periodStart)
+        FlowPicker(selected: l.flow, onSelected: (v) => setState(() => l.flow = v)),
+        if (bleeding && !inPeriod && !l.periodStart && !isPregnant(scope.settings))
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('This is the first day of my period'),
             value: startsPeriod,
             onChanged: (v) => setState(() => startsPeriod = v),
           ),
+        fieldLabel(context, 'Pain'),
+        ChoiceRow<int>(
+          values: painLevels.keys.toList(),
+          selected: painLevels.containsKey(l.pain) ? l.pain : null,
+          label: (v) => painLevels[v]!,
+          onSelected: (v) => setState(() => l.pain = v),
+        ),
         fieldLabel(context, 'Body'),
-        tags(symptomTags),
+        tags([...symptomTags]..sort((a, b) => _rank(scope.logs, b).compareTo(_rank(scope.logs, a)))),
         fieldLabel(context, 'Mood'),
         tags(moodTags),
         fieldLabel(context, 'Energy'),
@@ -421,14 +569,10 @@ class _CheckInSheetState extends State<CheckInSheet> {
           fieldLabel(context, 'Ovulation test (LH)'),
           ChoiceRow<String>(
             values: const ['negative', 'positive'],
-            selected: l.measures[lhTestKey] as String?,
+            selected: lhResult(l),
             label: (v) => v == 'positive' ? 'Positive' : 'Negative',
             onSelected: (v) => setState(() {
-              if (l.measures[lhTestKey] == v) {
-                l.measures.remove(lhTestKey);
-              } else {
-                l.measures[lhTestKey] = v;
-              }
+              setLhResult(l, lhResult(l) == v ? null : v);
             }),
           ),
           Padding(
@@ -461,7 +605,7 @@ class _CheckInSheetState extends State<CheckInSheet> {
             if (mounted) setState(() {});
           },
           icon: const Icon(Icons.tune),
-          label: Text('More details: pain, temperature, custom tags${extraTags > 0 ? ' · $extraTags more' : ''}'),
+          label: Text('More details${extraTags > 0 ? ' · $extraTags more logged' : ': temperature, sleep, your own tags'}'),
         ),
       ],
       action: FilledButton(
@@ -483,9 +627,16 @@ class _CheckInSheetState extends State<CheckInSheet> {
                     setState(() => busy = false);
                     return;
                   }
+                } else if (isEmptyDailyLog(l)) {
+                  final existed = scope.logFor(d) != null;
+                  change = Change(const [], existed ? [l.date] : const []);
                 }
                 if (!context.mounted) return;
-                final ok = await scope.apply(context, change, message: change.summary ?? 'Check-in saved');
+                final ok = await scope.apply(
+                  context,
+                  change,
+                  message: change.summary ?? (change.save.isEmpty && change.delete.isNotEmpty ? 'Check-in cleared' : 'Check-in saved'),
+                );
                 if (ok) {
                   nav.pop(true);
                 } else if (mounted) {

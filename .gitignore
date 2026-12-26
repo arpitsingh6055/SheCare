@@ -12,3 +12,8 @@
 /Kreyato_Submission.zip
 /source_playbook.txt
 /DATA/
+
+app/test_goldens/out/
+
+# Frames from a third-party concept video: local reference only, not for a public repo.
+docs/redesign/reference/

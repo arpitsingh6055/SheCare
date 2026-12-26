@@ -1,0 +1,10 @@
+6132326 Document cycle insights (method section 11, README), fix analyzer nit
+6eef38d Add cycle health check, usual period length, track record, LH test logging and calmer late guidance
+1e9c805 Squashed commit of the following:
+354187d Refit the next-period estimate on real cycle data
+46eeb21 Rewrite README: what SheCare is, screenshots, architecture and estimate diagrams, worked example, honest status
+6231999 Fix moving a period's start earlier: correct the existing period instead of adding a 1-day one, add Change date on Today, repair data from older builds
+e2565a0 Record APK size results in the verification report
+ba8005f Cut release APK from 72 MB to 11 MB: per-ABI splits, compressed native libs for sideload APKs, obfuscation with split debug info, drop unused cupertino_icons
+d38a48f Merge SheCare initial commit; keep the project's own .gitignore
+85f6f92 Rename the app to SheCare (package id, storage and backup format unchanged)

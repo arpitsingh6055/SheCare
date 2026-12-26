@@ -93,7 +93,11 @@ void main() {
     final periods = periodsFrom(logs, today);
     expect(periods.map((p) => p.start), [d(2026, 1, 19), d(2026, 2, 16), d(2026, 3, 16)]);
     expect(periods[0].end, d(2026, 1, 23));
-    expect(periods[0].endInferred, isFalse);
+    // The end came from "usually lasts 5 days", not a remembered date: it is
+    // drawn but flagged, and not counted as a known length.
+    expect(periods[0].endInferred, isTrue);
+    expect(periods[0].endFromUsual, isTrue);
+    expect(periods[0].lengthKnown, isFalse);
     expect(periods[1].end, d(2026, 2, 20));
     // Mar 16 + 4 = Mar 20 is today, so the latest period is left open.
     expect(periods[2].ongoing, isTrue);

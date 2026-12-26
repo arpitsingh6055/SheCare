@@ -1,0 +1,50 @@
+{
+  "onboarding_0_periods": {
+    "taps": 4,
+    "keys": 0,
+    "modalHops": 0,
+    "total": 4
+  },
+  "onboarding_1_period": {
+    "taps": 7,
+    "keys": 0,
+    "modalHops": 1,
+    "total": 7
+  },
+  "onboarding_3_periods": {
+    "taps": 13,
+    "keys": 0,
+    "modalHops": 3,
+    "total": 13
+  },
+  "onboarding_6_periods": {
+    "taps": 22,
+    "keys": 0,
+    "modalHops": 6,
+    "total": 22
+  },
+  "pin_setup_confirm_in_onboarding": {
+    "taps": 6,
+    "keys": 8,
+    "modalHops": 0,
+    "total": 14
+  },
+  "log_today_period_flow_2_symptoms": {
+    "taps": 7,
+    "keys": 0,
+    "modalHops": 2,
+    "total": 7
+  },
+  "log_today_period_end": {
+    "taps": 2,
+    "keys": 0,
+    "modalHops": 1,
+    "total": 2
+  },
+  "backfill_forgotten_period_start_end": {
+    "taps": 11,
+    "keys": 0,
+    "modalHops": 3,
+    "total": 11
+  }
+}

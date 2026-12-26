@@ -4,6 +4,60 @@ DateTime day(DateTime d) => DateTime.utc(d.year, d.month, d.day);
 DateTime civilDate(String value) => day(DateTime.parse(value));
 String dateKey(DateTime d) => day(d).toIso8601String().substring(0, 10);
 
+/// Canonical measure key and values for ovulation (LH) tests.
+const lhTestKey = 'lh';
+const legacyOvulationTestKey = 'ovulationTest';
+const lhValues = ['negative', 'positive', 'unclear'];
+
+String? normalizeLhValue(Object? raw) {
+  if (raw is! String) return null;
+  final v = raw.trim().toLowerCase();
+  return lhValues.contains(v) ? v : null;
+}
+
+String? lhResult(DailyLog log) =>
+    normalizeLhValue(log.measures[lhTestKey]) ??
+    normalizeLhValue(log.measures[legacyOvulationTestKey]);
+
+void setLhResult(DailyLog log, String? value) {
+  log.measures.remove(legacyOvulationTestKey);
+  final normalized = normalizeLhValue(value);
+  if (normalized == null) {
+    log.measures.remove(lhTestKey);
+  } else {
+    log.measures[lhTestKey] = normalized;
+  }
+}
+
+/// Set on a period's end record when the end date wasn't remembered but was
+/// filled in from the user's "usually lasts N days" answer. Such ends draw
+/// the period on the calendar, but are labelled as estimated everywhere and
+/// left out of period-length statistics, the health check and exports'
+/// confirmed lengths. Cleared as soon as the user sets the end themselves.
+const periodEndEstimatedKey = 'periodEndEstimated';
+
+bool isEndEstimated(DailyLog l) => l.periodEnd && l.measures[periodEndEstimatedKey] == true;
+
+/// Sets or clears a period end on [l], keeping the estimated flag honest.
+void setPeriodEnd(DailyLog l, bool value, {bool estimated = false}) {
+  l.periodEnd = value;
+  if (value && estimated) {
+    l.measures[periodEndEstimatedKey] = true;
+  } else {
+    l.measures.remove(periodEndEstimatedKey);
+  }
+}
+
+bool isEmptyDailyLog(DailyLog l) =>
+    !l.periodStart &&
+    !l.periodEnd &&
+    l.flow == 'None' &&
+    l.clots == 'None' &&
+    l.pain == 0 &&
+    l.notes.trim().isEmpty &&
+    l.tags.isEmpty &&
+    l.measures.isEmpty;
+
 class Cycle {
   final DateTime start;
   final int length;

@@ -1,0 +1,1834 @@
+diff --git a/app/lib/advanced.dart b/app/lib/advanced.dart
+index 37e5739..35b8354 100644
+--- a/app/lib/advanced.dart
++++ b/app/lib/advanced.dart
+@@ -17,6 +17,7 @@ class _AdvancedLogState extends State<AdvancedLog> {
+   String query = '';
+   List<String> custom = [];
+   List<String> suggested = [];
++  Map<String, dynamic> settings = {};
+   bool back = false;
+   final controllers = <String, TextEditingController>{};
+   @override
+@@ -26,15 +27,16 @@ class _AdvancedLogState extends State<AdvancedLog> {
+   }
+ 
+   Future<void> load() async {
+-    final s = await widget.vault.settings();
++    final s = widget.vault.isOpen ? await widget.vault.settings() : <String, dynamic>{};
+     suggested = List<String>.from(s['modes'] as List? ?? [])
+         .expand((m) => templates[m] ?? <String>[])
+         .toSet()
+         .toList();
+     if (mounted) {
+-      setState(
+-        () => custom = List<String>.from(s['customTags'] as List? ?? []),
+-      );
++      setState(() {
++        settings = s;
++        custom = List<String>.from(s['customTags'] as List? ?? []);
++      });
+     }
+   }
+ 
+@@ -86,6 +88,7 @@ class _AdvancedLogState extends State<AdvancedLog> {
+     padding: const EdgeInsets.symmetric(vertical: 8),
+     child: DropdownButtonFormField<String>(
+       initialValue: widget.log.measures[key] as String?,
++      isExpanded: true,
+       decoration: InputDecoration(labelText: label),
+       items: [
+         const DropdownMenuItem(value: '', child: Text('Not recorded')),
+@@ -138,9 +141,16 @@ class _AdvancedLogState extends State<AdvancedLog> {
+                   for (final t in suggested)
+                     FilterChip(
+                       label: Text(t),
+-                      selected: l.tags.contains(t),
+-                      onSelected: (v) =>
+-                          setState(() => v ? l.tags.add(t) : l.tags.remove(t)),
++                      selected: l.tags.any((x) => canonicalTag(x) == canonicalTag(t)),
++                      onSelected: (v) => setState(() {
++                        if (v) {
++                          if (!l.tags.any((x) => canonicalTag(x) == canonicalTag(t))) {
++                            l.tags.add(t);
++                          }
++                        } else {
++                          l.tags.removeWhere((x) => canonicalTag(x) == canonicalTag(t));
++                        }
++                      }),
+                     ),
+                 ],
+               ),
+@@ -168,10 +178,16 @@ class _AdvancedLogState extends State<AdvancedLog> {
+                         ))
+                           FilterChip(
+                             label: Text(t),
+-                            selected: l.tags.contains(t),
+-                            onSelected: (v) => setState(
+-                              () => v ? l.tags.add(t) : l.tags.remove(t),
+-                            ),
++                            selected: l.tags.any((x) => canonicalTag(x) == canonicalTag(t)),
++                            onSelected: (v) => setState(() {
++                              if (v) {
++                                if (!l.tags.any((x) => canonicalTag(x) == canonicalTag(t))) {
++                                  l.tags.add(t);
++                                }
++                              } else {
++                                l.tags.removeWhere((x) => canonicalTag(x) == canonicalTag(t));
++                              }
++                            }),
+                           ),
+                       ],
+                     ),
+@@ -221,43 +237,56 @@ class _AdvancedLogState extends State<AdvancedLog> {
+             number('energy', 'Energy · 1 low to 5 high', min: 1, max: 5),
+             number('mood', 'Mood · 1 low to 5 high', min: 1, max: 5),
+             number('sleepHours', 'Sleep · hours', min: 0, max: 24),
+-            choice('temperatureUnit', 'Temperature unit', ['°C', '°F']),
+-            number(
+-              'temperature',
+-              'Basal temperature',
+-              min: l.measures['temperatureUnit'] == '°F' ? 86 : 30,
+-              max: l.measures['temperatureUnit'] == '°F' ? 113 : 45,
+-            ),
+-            TextFormField(
+-              initialValue: l.measures['temperatureTime'] as String? ?? '',
+-              decoration: const InputDecoration(
+-                labelText: 'Measurement time · HH:MM',
++            if (!isPregnant(settings)) ...[
++              choice('temperatureUnit', 'Temperature unit', ['°C', '°F']),
++              number(
++                'temperature',
++                'Basal temperature',
++                min: l.measures['temperatureUnit'] == '°F' ? 86 : 30,
++                max: l.measures['temperatureUnit'] == '°F' ? 113 : 45,
+               ),
+-              onChanged: (v) => l.measures['temperatureTime'] = v,
+-            ),
+-            SwitchListTile(
+-              contentPadding: EdgeInsets.zero,
+-              title: const Text('Temperature may be disturbed'),
+-              subtitle: const Text(
+-                'Illness, interrupted sleep or unusual timing. Excludes this reading from shift detection.',
++              TextFormField(
++                initialValue: l.measures['temperatureTime'] as String? ?? '',
++                decoration: const InputDecoration(
++                  labelText: 'Measurement time · HH:MM',
++                ),
++                onChanged: (v) => l.measures['temperatureTime'] = v,
++              ),
++              SwitchListTile(
++                contentPadding: EdgeInsets.zero,
++                title: const Text('Temperature may be disturbed'),
++                subtitle: const Text(
++                  'Illness, interrupted sleep or unusual timing. Excludes this reading from shift detection.',
++                ),
++                value: l.measures['temperatureDisturbed'] == true,
++                onChanged: (v) =>
++                    setState(() => l.measures['temperatureDisturbed'] = v),
++              ),
++              choice('mucus', 'Cervical mucus', [
++                'Dry',
++                'Sticky',
++                'Creamy',
++                'Watery',
++                'Slippery / stretchy',
++                'Unsure',
++              ]),
++            ],
++            if (fertilityAllowed(settings))
++              Padding(
++                padding: const EdgeInsets.symmetric(vertical: 8),
++                child: DropdownButtonFormField<String>(
++                  initialValue: lhResult(l),
++                  isExpanded: true,
++                  decoration: const InputDecoration(labelText: 'Ovulation test'),
++                  items: const [
++                    DropdownMenuItem(value: '', child: Text('Not recorded')),
++                    DropdownMenuItem(value: 'negative', child: Text('Negative')),
++                    DropdownMenuItem(value: 'positive', child: Text('Positive')),
++                    DropdownMenuItem(value: 'unclear', child: Text('Unclear')),
++                  ],
++                  onChanged: (v) => setState(() => setLhResult(l, v)),
++                ),
+               ),
+-              value: l.measures['temperatureDisturbed'] == true,
+-              onChanged: (v) =>
+-                  setState(() => l.measures['temperatureDisturbed'] = v),
+-            ),
+-            choice('mucus', 'Cervical mucus', [
+-              'Dry',
+-              'Sticky',
+-              'Creamy',
+-              'Watery',
+-              'Slippery / stretchy',
+-              'Unsure',
+-            ]),
+-            choice('ovulationTest', 'Ovulation test', [
+-              'Negative',
+-              'Positive',
+-              'Unclear',
+-            ]),
+             choice('weightUnit', 'Weight unit', ['kg', 'lb']),
+             number('weight', 'Weight', min: 1, max: 1500),
+             TextFormField(
+diff --git a/app/lib/backup.dart b/app/lib/backup.dart
+index 248072e..2c836c7 100644
+--- a/app/lib/backup.dart
++++ b/app/lib/backup.dart
+@@ -4,6 +4,8 @@ import 'dart:typed_data';
+ import 'package:cryptography/cryptography.dart';
+ 
+ import 'domain.dart';
++import 'insights.dart' show ageRanges;
++import 'modes.dart' show contexts;
+ 
+ class BackupCodec {
+   static const maxBytes = 20 * 1024 * 1024;
+@@ -171,6 +173,11 @@ class BackupCodec {
+             !['Negative', 'Positive', 'Unclear'].contains(value)) {
+           throw const FormatException('Invalid test observation');
+         }
++        if (e.key == lhTestKey &&
++            value != null &&
++            normalizeLhValue(value) == null) {
++          throw const FormatException('Invalid LH test observation');
++        }
+         if (['energy', 'mood'].contains(e.key) &&
+             value is num &&
+             (value < 1 || value > 5)) {
+@@ -208,16 +215,31 @@ class BackupCodec {
+       'goal',
+       'context',
+       'contextSince',
++      'ageRange',
++      'pregnancyLmp',
++      'pregnancyDue',
++      'pregnancyPrevContext',
++      'pregnancyPrevSince',
+       'backupKey',
+     ]) {
+       if (s[key] != null && s[key] is! String) {
+         throw const FormatException('Invalid preference type');
+       }
+     }
+-    if (s['contextSince'] != null &&
+-        (dateKey(civilDate(s['contextSince'] as String)) !=
+-            s['contextSince'])) {
+-      throw const FormatException('Invalid context date');
++    if (s['fertility'] != null && s['fertility'] is! bool) {
++      throw const FormatException('Invalid fertility preference');
++    }
++    if (s['ageRange'] != null && !ageRanges.contains(s['ageRange'])) {
++      throw const FormatException('Invalid age range');
++    }
++    if (s['pregnancyPrevContext'] != null && !contexts.contains(s['pregnancyPrevContext'])) {
++      throw const FormatException('Invalid context');
++    }
++    for (final dateField in ['contextSince', 'pregnancyLmp', 'pregnancyDue', 'pregnancyPrevSince']) {
++      if (s[dateField] != null &&
++          (dateKey(civilDate(s[dateField] as String)) != s[dateField])) {
++        throw const FormatException('Invalid date preference');
++      }
+     }
+   }
+ 
+@@ -226,17 +248,21 @@ class BackupCodec {
+       'theme': settings['theme'],
+     if (['Understand my patterns', 'Track symptoms'].contains(settings['goal']))
+       'goal': settings['goal'],
+-    if ([
+-      'Unspecified',
+-      'Natural cycles',
+-      'Hormonal contraception',
+-      'Postpartum / breastfeeding',
+-      'Perimenopause',
+-      'Pregnancy / pause',
+-    ].contains(settings['context']))
++    if (contexts.contains(settings['context']))
+       'context': settings['context'],
+     if (settings['contextSince'] != null)
+       'contextSince': settings['contextSince'],
++    if (settings['ageRange'] != null && ageRanges.contains(settings['ageRange']))
++      'ageRange': settings['ageRange'],
++    if (settings['fertility'] is bool) 'fertility': settings['fertility'],
++    if (settings['pregnancyLmp'] != null) 'pregnancyLmp': settings['pregnancyLmp'],
++    if (settings['pregnancyDue'] != null) 'pregnancyDue': settings['pregnancyDue'],
++    if (settings['pregnancyPrevContext'] != null && contexts.contains(settings['pregnancyPrevContext']))
++      'pregnancyPrevContext': settings['pregnancyPrevContext'],
++    if (settings['pregnancyPrevSince'] != null)
++      'pregnancyPrevSince': settings['pregnancyPrevSince'],
++    if (settings['dismissedAlerts'] != null)
++      'dismissedAlerts': List<String>.from(settings['dismissedAlerts'] as List),
+     if (settings['customTags'] != null) 'customTags': settings['customTags'],
+     if (settings['modes'] != null)
+       'modes': (settings['modes'] as List)
+diff --git a/app/lib/backup_page.dart b/app/lib/backup_page.dart
+index eb728c5..9eea649 100644
+--- a/app/lib/backup_page.dart
++++ b/app/lib/backup_page.dart
+@@ -1,7 +1,7 @@
+ import 'dart:convert';
+-import 'dart:typed_data';
+ 
+ import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
+ 
+ import 'vault.dart';
+ import 'backup.dart';
+@@ -47,7 +47,12 @@ class _BackupPageState extends State<BackupPage> {
+   }
+ 
+   Future<void> load() async {
+-    final bytes = await files.invokeMethod<Uint8List>('pendingBackup');
++    Uint8List? bytes;
++    try {
++      bytes = await files.invokeMethod<Uint8List>('pendingBackup');
++    } on MissingPluginException {
++      bytes = null;
++    }
+     String? saved;
+     if (!widget.recovery) {
+       final s = await widget.vault.settings();
+diff --git a/app/lib/cycle_engine.dart b/app/lib/cycle_engine.dart
+index b955cbb..863f9fa 100644
+--- a/app/lib/cycle_engine.dart
++++ b/app/lib/cycle_engine.dart
+@@ -9,6 +9,7 @@
+ import 'dart:math' as math;
+ 
+ import 'domain.dart';
++export 'domain.dart' show lhTestKey, lhResult, setLhResult, normalizeLhValue;
+ 
+ /// Flow values that count as menstrual bleeding. Spotting does not.
+ const bleedingFlows = {'Light', 'Medium', 'Heavy'};
+@@ -174,6 +175,11 @@ class Estimate {
+       : earliest.subtract(Duration(days: lutealDays + 5));
+   DateTime get fertileEnd => lhPositive != null ? ovulation : latest.subtract(Duration(days: lutealDays));
+ 
++  /// Extreme predicted cycle lengths (<20d or >60d) suppress calendar
++  /// ovulation and fertile-window estimates because follicular/luteal math
++  /// breaks down (Gate 2). Next-period dates remain unaffected.
++  bool get fertilitySuppressed => cycleLength < 20 || cycleLength > maxUsableCycle;
++
+   /// The same estimate shifted forward by [cycles] whole cycles. A positive
+   /// test belongs to this cycle only, so later cycles don't carry it.
+   Estimate shifted(int cycles) {
+@@ -212,10 +218,6 @@ class Estimate {
+   );
+ }
+ 
+-/// Key in [DailyLog.measures] for an ovulation (LH) test result:
+-/// 'positive' or 'negative'.
+-const lhTestKey = 'lh';
+-
+ /// A positive test in the first days of a cycle is ignored: it is almost
+ /// always a test misread during the period, or one logged on the wrong day.
+ const lhEarliestCycleDay = 6;
+@@ -236,7 +238,8 @@ class PersonalLuteal {
+ 
+ DateTime? _firstPositive(Map<String, DailyLog> byDate, DateTime from, DateTime untilExclusive) {
+   for (var d = from; d.isBefore(untilExclusive); d = d.add(const Duration(days: 1))) {
+-    if (byDate[dateKey(d)]?.measures[lhTestKey] == 'positive') return d;
++    final log = byDate[dateKey(d)];
++    if (log != null && lhResult(log) == 'positive') return d;
+   }
+   return null;
+ }
+@@ -595,7 +598,7 @@ class CalendarModel {
+       if (!d.isBefore(e.earliest) && !d.isAfter(e.latest)) {
+         return DayInfo(DayKind.predicted, logged: logged);
+       }
+-      if (showFertility) {
++      if (showFertility && !e.fertilitySuppressed) {
+         if (d == e.ovulation) return DayInfo(DayKind.ovulation, logged: logged);
+         if (!d.isBefore(e.fertileStart) && !d.isAfter(e.fertileEnd)) {
+           return DayInfo(DayKind.fertile, logged: logged);
+diff --git a/app/lib/domain.dart b/app/lib/domain.dart
+index 096433b..1693782 100644
+--- a/app/lib/domain.dart
++++ b/app/lib/domain.dart
+@@ -4,6 +4,41 @@ DateTime day(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+ DateTime civilDate(String value) => day(DateTime.parse(value));
+ String dateKey(DateTime d) => day(d).toIso8601String().substring(0, 10);
+ 
++/// Canonical measure key and values for ovulation (LH) tests.
++const lhTestKey = 'lh';
++const legacyOvulationTestKey = 'ovulationTest';
++const lhValues = ['negative', 'positive', 'unclear'];
++
++String? normalizeLhValue(Object? raw) {
++  if (raw is! String) return null;
++  final v = raw.trim().toLowerCase();
++  return lhValues.contains(v) ? v : null;
++}
++
++String? lhResult(DailyLog log) =>
++    normalizeLhValue(log.measures[lhTestKey]) ??
++    normalizeLhValue(log.measures[legacyOvulationTestKey]);
++
++void setLhResult(DailyLog log, String? value) {
++  log.measures.remove(legacyOvulationTestKey);
++  final normalized = normalizeLhValue(value);
++  if (normalized == null) {
++    log.measures.remove(lhTestKey);
++  } else {
++    log.measures[lhTestKey] = normalized;
++  }
++}
++
++bool isEmptyDailyLog(DailyLog l) =>
++    !l.periodStart &&
++    !l.periodEnd &&
++    l.flow == 'None' &&
++    l.clots == 'None' &&
++    l.pain == 0 &&
++    l.notes.trim().isEmpty &&
++    l.tags.isEmpty &&
++    l.measures.isEmpty;
++
+ class Cycle {
+   final DateTime start;
+   final int length;
+diff --git a/app/lib/health.dart b/app/lib/health.dart
+index 1409672..9bd0465 100644
+--- a/app/lib/health.dart
++++ b/app/lib/health.dart
+@@ -1,5 +1,6 @@
+ import 'dart:math' as math;
+ 
++import 'cycle_engine.dart';
+ import 'domain.dart';
+ 
+ const tagGroups = <String, List<String>>{
+@@ -24,7 +25,7 @@ const tagGroups = <String, List<String>>{
+   'Energy': [
+     'Energetic',
+     'Steady energy',
+-    'Tired',
++    'Fatigue',
+     'Exhausted',
+     'Sleepy',
+     'Motivated',
+@@ -94,7 +95,7 @@ const tagGroups = <String, List<String>>{
+     'Sweating',
+   ],
+   'Digestion': [
+-    'Bloated',
++    'Bloating',
+     'Constipation',
+     'Loose stool',
+     'Diarrhea',
+@@ -132,7 +133,7 @@ const tagGroups = <String, List<String>>{
+   'Other': [
+     'Headache',
+     'Migraine',
+-    'Backache',
++    'Back pain',
+     'Joint pain',
+     'Muscle aches',
+     'Hot flashes',
+@@ -150,13 +151,23 @@ const tagGroups = <String, List<String>>{
+ };
+ const favorites = [
+   'Calm',
+-  'Tired',
++  'Fatigue',
+   'Cramps',
+-  'Bloated',
++  'Bloating',
+   'Headache',
+   'Breast tenderness',
+ ];
+ 
++/// Maps legacy symptom tag names to their canonical CheckInSheet labels so
++/// Insights and templates never split counts across synonymous tags.
++const tagAliases = <String, String>{
++  'Tired': 'Fatigue',
++  'Bloated': 'Bloating',
++  'Backache': 'Back pain',
++};
++
++String canonicalTag(String tag) => tagAliases[tag] ?? tag;
++
+ double? temperatureC(DailyLog log) {
+   final value = log.measures['temperature'];
+   if (value is! num) return null;
+@@ -236,8 +247,9 @@ class DayPattern {
+   const DayPattern(this.label, this.days, this.energy, this.mood, this.sleep);
+ }
+ 
+-List<DayPattern> phasePatterns(List<DailyLog> logs) {
+-  final cycles = cyclesFrom(logs).where((c) => !c.excluded).toList();
++List<DayPattern> phasePatterns(List<DailyLog> logs, {DateTime? today}) {
++  final asOf = day(today ?? DateTime.now());
++  final cycles = cyclesOf(periodsFrom(logs, asOf), logs).where((c) => c.used).toList();
+   final shifts = temperatureShifts(logs);
+   final groups = List.generate(4, (_) => <DailyLog>[]);
+   var count = 0;
+@@ -285,8 +297,9 @@ List<DayPattern> phasePatterns(List<DailyLog> logs) {
+   ];
+ }
+ 
+-List<DayPattern> dayPatterns(List<DailyLog> logs) {
+-  final cycles = cyclesFrom(logs).where((c) => !c.excluded).toList();
++List<DayPattern> dayPatterns(List<DailyLog> logs, {DateTime? today}) {
++  final asOf = day(today ?? DateTime.now());
++  final cycles = cyclesOf(periodsFrom(logs, asOf), logs).where((c) => c.used).toList();
+   if (cycles.length < 3) return [];
+   final groups = List.generate(4, (_) => <DailyLog>[]);
+   for (final l in logs) {
+@@ -318,8 +331,9 @@ List<DayPattern> dayPatterns(List<DailyLog> logs) {
+   ];
+ }
+ 
+-List<String> symptomPatterns(List<DailyLog> logs) {
+-  final cycles = cyclesFrom(logs).where((c) => !c.excluded).toList();
++List<String> symptomPatterns(List<DailyLog> logs, {DateTime? today}) {
++  final asOf = day(today ?? DateTime.now());
++  final cycles = cyclesOf(periodsFrom(logs, asOf), logs).where((c) => c.used).toList();
+   if (cycles.length < 3) return [];
+   final early = <DailyLog>[], late = <DailyLog>[];
+   for (final l in logs) {
+diff --git a/app/lib/main.dart b/app/lib/main.dart
+index 31093bc..9675664 100644
+--- a/app/lib/main.dart
++++ b/app/lib/main.dart
+@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
+ 
+ import 'backup_page.dart';
+ import 'domain.dart';
+-import 'insights.dart';
+ import 'modes.dart';
+ import 'period_actions.dart';
+ import 'reminders.dart';
+@@ -171,6 +170,24 @@ class _AvelaState extends State<Avela> with WidgetsBindingObserver {
+     }
+     await vault.set('fertility', r.fertility);
+     await vault.set('screenshots', true);
++    if (r.context != null) {
++      if (r.context == pregnancyContext) {
++        final preg = enterPregnancySettings(
++          const {},
++          lmp: r.starts.isEmpty ? null : r.starts.last,
++          dueDate: r.dueDate,
++          today: DateTime.now(),
++        );
++        for (final k in ['context', 'contextSince', 'pregnancyLmp', 'pregnancyDue', 'pregnancyPrevContext']) {
++          if (preg[k] != null) await vault.set(k, preg[k]);
++        }
++      } else {
++        await vault.set('context', r.context);
++        if (r.context != naturalContext) {
++          await vault.set('contextSince', dateKey(DateTime.now()));
++        }
++      }
++    }
+     for (final l in onboardingLogs(r.starts, r.periodDays, DateTime.now())) {
+       await vault.save(l);
+     }
+@@ -241,7 +258,9 @@ class OnboardingResult {
+ 
+   /// Typical period length the user chose, or null for "not sure".
+   final int? periodDays;
+-  OnboardingResult(this.starts, this.fertility, this.pin, this.periodDays);
++  final String? context;
++  final DateTime? dueDate;
++  OnboardingResult(this.starts, this.fertility, this.pin, this.periodDays, {this.context, this.dueDate});
+ }
+ 
+ /// Four short steps. Only the first (understanding what the app is) is
+@@ -259,6 +278,8 @@ class _OnboardingState extends State<Onboarding> {
+   final starts = <DateTime>[];
+   bool fertility = true, busy = false;
+   int? periodDays = 5;
++  String? selectedContext;
++  DateTime? dueDate;
+   final pin = TextEditingController(), confirm = TextEditingController();
+   String? error;
+ 
+@@ -275,7 +296,9 @@ class _OnboardingState extends State<Onboarding> {
+       error = null;
+     });
+     try {
+-      await widget.onDone(OnboardingResult(starts, fertility, chosenPin, periodDays));
++      await widget.onDone(
++        OnboardingResult(starts, fertility, chosenPin, periodDays, context: selectedContext, dueDate: dueDate),
++      );
+     } catch (e) {
+       assert(() {
+         debugPrint('onboarding failed: $e');
+@@ -290,12 +313,27 @@ class _OnboardingState extends State<Onboarding> {
+   @override
+   Widget build(BuildContext context) {
+     final pages = [welcome, lastPeriod, fertilityStep, lockStep];
++    final paused = !regularForecastAllowed({'context': selectedContext});
++    final totalSteps = paused ? 2 : 3;
++    final displayStep = paused && step == 3 ? 2 : step;
+     return Scaffold(
+       appBar: step == 0
+           ? null
+           : AppBar(
+-              leading: IconButton(tooltip: 'Back', icon: const Icon(Icons.arrow_back), onPressed: busy ? null : () => setState(() => step--)),
+-              title: Text('Step $step of 3', style: context.type.bodySmall),
++              leading: IconButton(
++                tooltip: 'Back',
++                icon: const Icon(Icons.arrow_back),
++                onPressed: busy
++                    ? null
++                    : () => setState(() {
++                          if (step == 3 && paused) {
++                            step = 1;
++                          } else {
++                            step--;
++                          }
++                        }),
++              ),
++              title: Text('Step $displayStep of $totalSteps', style: context.type.bodySmall),
+             ),
+       body: SafeArea(child: pages[step](context)),
+     );
+@@ -363,12 +401,77 @@ class _OnboardingState extends State<Onboarding> {
+   Widget lastPeriod(BuildContext context) {
+     final today = day(DateTime.now());
+     final sorted = [...starts]..sort((a, b) => b.compareTo(a));
++    final intent = selectedContext ?? naturalContext;
+     return frame(
+       context,
+-      title: 'When did your last period start?',
+-      body: 'A rough date is fine. Adding one or two earlier periods makes the first estimate more personal.',
++      title: intent == pregnancyContext ? 'Your pregnancy baseline' : 'When did your last period start?',
++      body: intent == pregnancyContext
++          ? 'Add an estimated due date or the first day of your last period. Both are optional.'
++          : 'A rough date is fine. Adding one or two earlier periods makes the first estimate more personal.',
+       children: [
+-        if (starts.isEmpty)
++        fieldLabel(context, 'What fits best right now?'),
++        Wrap(
++          spacing: Space.sm,
++          runSpacing: Space.sm,
++          children: [
++            for (final entry in [
++              (naturalContext, 'Track my cycle'),
++              (pregnancyContext, 'Pregnant'),
++              (contraceptionContext, 'Hormonal contraception'),
++              (postpartumContext, 'Postpartum'),
++              (perimenopauseContext, 'Perimenopause'),
++            ])
++              ChoiceChip(
++                label: Text(entry.$2),
++                selected: intent == entry.$1,
++                onSelected: (_) => setState(() {
++                  selectedContext = entry.$1;
++                  if (entry.$1 != pregnancyContext) dueDate = null;
++                }),
++              ),
++          ],
++        ),
++        const SizedBox(height: Space.lg),
++        if (intent == pregnancyContext) ...[
++          Wrap(
++            spacing: Space.sm,
++            runSpacing: Space.sm,
++            children: [
++              ActionChip(
++                avatar: const Icon(Icons.event_outlined, size: 18),
++                label: Text(dueDate == null ? 'Set estimated due date' : 'Due ${shortDate(dueDate!)}'),
++                onPressed: () async {
++                  final picked = await showDatePicker(
++                    context: context,
++                    initialDate: dueDate ?? DateTime.now().add(const Duration(days: 220)),
++                    firstDate: DateTime.now().subtract(const Duration(days: 30)),
++                    lastDate: DateTime.now().add(const Duration(days: 285)),
++                    helpText: 'Estimated due date',
++                  );
++                  if (picked != null) setState(() => dueDate = day(picked));
++                },
++              ),
++              ActionChip(
++                avatar: const Icon(Icons.water_drop_outlined, size: 18),
++                label: Text(starts.isEmpty ? 'Set last period start' : 'LMP ${shortDate(starts.last)}'),
++                onPressed: () async {
++                  final picked = await pickDay(
++                    context,
++                    initial: starts.isEmpty ? DateTime.now().subtract(const Duration(days: 42)) : starts.last,
++                    help: 'First day of your last period',
++                  );
++                  if (picked != null) {
++                    setState(() {
++                      starts
++                        ..clear()
++                        ..add(day(picked));
++                    });
++                  }
++                },
++              ),
++            ],
++          ),
++        ] else if (starts.isEmpty)
+           Wrap(
+             spacing: Space.sm,
+             runSpacing: Space.sm,
+@@ -428,7 +531,21 @@ class _OnboardingState extends State<Onboarding> {
+         ],
+       ],
+       actions: [
+-        FilledButton(onPressed: () => setState(() => step = 2), child: Text(starts.isEmpty ? 'Skip for now' : 'Continue')),
++        FilledButton(
++          onPressed: () => setState(() {
++            final paused = !regularForecastAllowed({'context': selectedContext});
++            if (paused) {
++              step = 3;
++            } else {
++              step = 2;
++            }
++          }),
++          child: Text(
++            intent == pregnancyContext
++                ? (dueDate == null && starts.isEmpty ? 'Skip for now' : 'Continue')
++                : (starts.isEmpty ? 'Skip for now' : 'Continue'),
++          ),
++        ),
+       ],
+     );
+   }
+@@ -776,7 +893,11 @@ class _SettingsPageState extends State<SettingsPage> {
+             }),
+           ],
+           toggle('Hide content in app switcher and screenshots', null, s['screenshots'] != false, icon: Icons.visibility_off_outlined, (v) async {
+-            await platform.invokeMethod<void>('secure', v);
++            try {
++              await platform.invokeMethod<void>('secure', v);
++            } on MissingPluginException {
++              // headless tests
++            }
+             await scope.setSetting('screenshots', v);
+           }),
+           toggle(
+@@ -785,7 +906,11 @@ class _SettingsPageState extends State<SettingsPage> {
+             s['disguise'] == true,
+             icon: Icons.apps_outlined,
+             (v) async {
+-              await platform.invokeMethod('disguise', v);
++              try {
++                await platform.invokeMethod('disguise', v);
++              } on MissingPluginException {
++                // headless tests
++              }
+               await scope.setSetting('disguise', v);
+             },
+           ),
+@@ -820,25 +945,7 @@ class _SettingsPageState extends State<SettingsPage> {
+             s['ageRange'] == null
+                 ? 'Not given. Used only for the cycle health check, because what counts as regular depends on age.'
+                 : '${s['ageRange']} · used only for the cycle health check',
+-            () async {
+-              final picked = await showDialog<String>(
+-                context: context,
+-                builder: (c) => SimpleDialog(
+-                  title: const Text('Age range'),
+-                  children: [
+-                    const Padding(
+-                      padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+-                      child: Text('Optional. It stays encrypted on this phone and only changes which reference ranges the cycle health check uses.'),
+-                    ),
+-                    for (final a in ageRanges)
+-                      SimpleDialogOption(onPressed: () => Navigator.pop(c, a), child: Text(a)),
+-                    SimpleDialogOption(onPressed: () => Navigator.pop(c, ''), child: const Text('Prefer not to say')),
+-                  ],
+-                ),
+-              );
+-              if (picked == null) return;
+-              await scope.setSetting('ageRange', picked.isEmpty ? null : picked);
+-            },
++            () => pickAgeRange(context, scope),
+           ),
+           link(Icons.tune, 'Life situation & symptom templates',
+               regularForecastAllowed(s) ? null : 'Estimates paused: ${s['context']}', () async {
+diff --git a/app/lib/modes.dart b/app/lib/modes.dart
+index bfb4520..2391a29 100644
+--- a/app/lib/modes.dart
++++ b/app/lib/modes.dart
+@@ -2,19 +2,27 @@ import 'package:flutter/material.dart';
+ 
+ import 'cycle_engine.dart';
+ import 'domain.dart';
++import 'health.dart';
+ import 'insights.dart';
+ import 'vault.dart';
+ 
++const naturalContext = 'Natural cycles';
++const contraceptionContext = 'Hormonal contraception';
++const postpartumContext = 'Postpartum / breastfeeding';
++const perimenopauseContext = 'Perimenopause';
++const pregnancyContext = 'Pregnancy / pause';
++const pregnancyGestationDays = 280;
++
+ const contexts = [
+   'Unspecified',
+-  'Natural cycles',
+-  'Hormonal contraception',
+-  'Postpartum / breastfeeding',
+-  'Perimenopause',
+-  'Pregnancy / pause',
++  naturalContext,
++  contraceptionContext,
++  postpartumContext,
++  perimenopauseContext,
++  pregnancyContext,
+ ];
+ const templates = <String, List<String>>{
+-  'PCOS': ['Acne', 'Facial hair change', 'Hair shedding', 'Tired'],
++  'PCOS': ['Acne', 'Facial hair change', 'Hair shedding', 'Fatigue'],
+   'Endometriosis': [
+     'Pelvic pressure',
+     'Pain passing stool',
+@@ -36,10 +44,132 @@ const templates = <String, List<String>>{
+     'Vaginal dryness',
+   ],
+ };
++bool isPregnant(Map<String, dynamic> s) => s['context'] == pregnancyContext;
++
++class PregnancyInfo {
++  final DateTime lmp, dueDate;
++  final int gestationalDays, weeks, daysIntoWeek;
++  const PregnancyInfo({
++    required this.lmp,
++    required this.dueDate,
++    required this.gestationalDays,
++    required this.weeks,
++    required this.daysIntoWeek,
++  });
++  bool get overTerm => gestationalDays > 294;
++  bool get pastMaxTracked => gestationalDays > 301;
++}
++
++PregnancyInfo? pregnancyInfo(Map<String, dynamic> s, DateTime today) {
++  if (!isPregnant(s)) return null;
++  DateTime? parse(String key) {
++    final raw = s[key];
++    if (raw is! String || raw.isEmpty) return null;
++    try {
++      return civilDate(raw);
++    } catch (_) {
++      return null;
++    }
++  }
++
++  final rawLmp = parse('pregnancyLmp');
++  final rawDue = parse('pregnancyDue');
++  if (rawLmp == null && rawDue == null) return null;
++  final lmp = rawLmp ?? rawDue!.subtract(const Duration(days: pregnancyGestationDays));
++  final dueDate = rawDue ?? rawLmp!.add(const Duration(days: pregnancyGestationDays));
++  final days = day(today).difference(lmp).inDays.clamp(0, 320);
++  return PregnancyInfo(
++    lmp: lmp,
++    dueDate: dueDate,
++    gestationalDays: days,
++    weeks: days ~/ 7,
++    daysIntoWeek: days % 7,
++  );
++}
++
++enum PregnancyExit { birth, loss, mistake }
++
++const pregnancySettingKeys = [
++  'context',
++  'contextSince',
++  'pregnancyLmp',
++  'pregnancyDue',
++  'pregnancyPrevContext',
++  'pregnancyPrevSince',
++];
++
++Future<void> saveSettingsKeys(
++  Vault vault,
++  Map<String, dynamic> next, [
++  Iterable<String> keys = pregnancySettingKeys,
++]) async {
++  for (final k in keys) {
++    await vault.set(k, next[k]);
++  }
++}
++
++Map<String, dynamic> enterPregnancySettings(
++  Map<String, dynamic> current, {
++  DateTime? lmp,
++  DateTime? dueDate,
++  required DateTime today,
++}) {
++  final next = Map<String, dynamic>.from(current);
++  if (current['context'] != pregnancyContext) {
++    next['pregnancyPrevContext'] = current['context'] as String? ?? naturalContext;
++    if (current['contextSince'] != null) {
++      next['pregnancyPrevSince'] = current['contextSince'];
++    } else {
++      next.remove('pregnancyPrevSince');
++    }
++  }
++  final resolvedLmp = lmp != null
++      ? day(lmp)
++      : dueDate != null
++      ? day(dueDate).subtract(const Duration(days: pregnancyGestationDays))
++      : day(today);
++  final resolvedDue = dueDate != null
++      ? day(dueDate)
++      : resolvedLmp.add(const Duration(days: pregnancyGestationDays));
++  next['context'] = pregnancyContext;
++  next['contextSince'] = dateKey(resolvedLmp);
++  next['pregnancyLmp'] = dateKey(resolvedLmp);
++  next['pregnancyDue'] = dateKey(resolvedDue);
++  return next;
++}
++
++Map<String, dynamic> exitPregnancySettings(
++  Map<String, dynamic> current,
++  PregnancyExit branch,
++  DateTime eventDate,
++) {
++  final next = Map<String, dynamic>.from(current);
++  next.remove('pregnancyLmp');
++  next.remove('pregnancyDue');
++  final prevContext = next.remove('pregnancyPrevContext') as String?;
++  final prevSince = next.remove('pregnancyPrevSince') as String?;
++  switch (branch) {
++    case PregnancyExit.birth:
++      next['context'] = postpartumContext;
++      next['contextSince'] = dateKey(day(eventDate));
++    case PregnancyExit.loss:
++      next['context'] = naturalContext;
++      next['contextSince'] = dateKey(day(eventDate));
++    case PregnancyExit.mistake:
++      next['context'] = prevContext ?? naturalContext;
++      if (prevSince != null) {
++        next['contextSince'] = prevSince;
++      } else {
++        next.remove('contextSince');
++      }
++  }
++  return next;
++}
++
+ bool regularForecastAllowed(Map<String, dynamic> s) => ![
+-  'Hormonal contraception',
+-  'Postpartum / breastfeeding',
+-  'Pregnancy / pause',
++  contraceptionContext,
++  postpartumContext,
++  pregnancyContext,
+ ].contains(s['context']);
+ /// Whether calendar fertile-window estimates are shown. On by default, the
+ /// user can turn it off, and it follows the forecast pause.
+@@ -48,6 +178,12 @@ bool fertilityAllowed(Map<String, dynamic> s) =>
+ 
+ /// A short, neutral description of where today falls. Used by the snapshot.
+ String phaseLabel(List<DailyLog> logs, Map<String, dynamic> s, DateTime now) {
++  if (isPregnant(s)) {
++    final p = pregnancyInfo(s, now);
++    return p == null
++        ? 'Pregnancy mode (estimates paused)'
++        : 'Pregnancy · week ${p.weeks}, day ${p.daysIntoWeek}';
++  }
+   final state = cycleState(
+     logs,
+     now,
+@@ -58,7 +194,7 @@ String phaseLabel(List<DailyLog> logs, Map<String, dynamic> s, DateTime now) {
+   final t = day(now);
+   if (state.current != null) return 'On my period (day ${state.cycleDay})';
+   if (e == null) return 'Cycle day ${state.cycleDay ?? '—'}, no estimate';
+-  if (fertilityAllowed(s) && !t.isBefore(e.fertileStart) && !t.isAfter(e.fertileEnd)) {
++  if (fertilityAllowed(s) && !e.fertilitySuppressed && !t.isBefore(e.fertileStart) && !t.isAfter(e.fertileEnd)) {
+     return 'Cycle day ${state.cycleDay}, estimated fertile window';
+   }
+   if (state.status == Status.late) return 'Cycle day ${state.cycleDay}, period later than estimated';
+@@ -128,15 +264,20 @@ List<HealthPrompt> healthPrompts(
+       );
+     }
+   }
+-  final starts = logs.where((l) => l.periodStart).toList()
+-    ..sort((a, b) => b.date.compareTo(a.date));
+-  if (starts.isNotEmpty &&
++  final state = cycleState(
++    logs,
++    now,
++    contextSince: settings['contextSince'] as String?,
++    paused: !regularForecastAllowed(settings),
++  );
++  final lastPeriod = state.periods.lastOrNull;
++  if (lastPeriod != null &&
++      !lastPeriod.ongoing &&
+       regularForecastAllowed(settings) &&
+-      day(now).difference(civilDate(starts.first.date)).inDays >=
+-          config.absentDays) {
++      day(now).difference(lastPeriod.start).inDays >= config.absentDays) {
+     result.add(
+       HealthPrompt(
+-        'absent:${starts.first.date}',
++        'absent:${dateKey(lastPeriod.start)}',
+         'No period start has been recorded for ${config.absentDays} days or more. Check whether a record is missing. If you have actually had no period, consider seeing a doctor; life stage and contraception can change bleeding.',
+       ),
+     );
+@@ -144,23 +285,17 @@ List<HealthPrompt> healthPrompts(
+   // Cycle frequency, regularity and period length: the cycle health check,
+   // with limits for the user's age range (insights.dart). Time without a
+   // period is already prompted above.
+-  final state = cycleState(
+-    logs,
+-    now,
+-    contextSince: settings['contextSince'] as String?,
+-    paused: !regularForecastAllowed(settings),
+-  );
+   for (final f in cycleCheck(state, settings, now).flags) {
+     if (f.id == 'absent') continue;
+-    result.add(HealthPrompt('check-${f.id}:${starts.isEmpty ? today : starts.first.date}', f.detail));
++    result.add(HealthPrompt('check-${f.id}:${lastPeriod == null ? today : dateKey(lastPeriod.start)}', f.detail));
+   }
+   final dismissed = List<String>.from(
+     settings['dismissedAlerts'] as List? ?? [],
+   );
+   final seen = <String>{};
+   return result
+-      .where((p) => seen.add(p.id.split(':').first))
+       .where((p) => !dismissed.contains(p.id))
++      .where((p) => seen.add(p.id.split(':').first))
+       .toList();
+ }
+ 
+@@ -168,7 +303,8 @@ String conditionSummary(String condition, List<DailyLog> logs) {
+   final related = templates[condition] ?? [];
+   final rows = <String>[];
+   for (final tag in related) {
+-    final count = logs.where((l) => l.tags.contains(tag)).length;
++    final target = canonicalTag(tag);
++    final count = logs.where((l) => l.tags.any((t) => canonicalTag(t) == target)).length;
+     if (count > 0) rows.add('$tag: $count logged days');
+   }
+   if (rows.isEmpty) {
+@@ -177,6 +313,123 @@ String conditionSummary(String condition, List<DailyLog> logs) {
+   return '${rows.join('\n')}\nBased on ${logs.length} logged days. Bring the dates, severity and impact to your doctor. These observations do not diagnose $condition.';
+ }
+ 
++Future<Map<String, dynamic>?> runPregnancySetup(
++  BuildContext context,
++  Map<String, dynamic> s,
++  List<DailyLog> logs,
++) async {
++  final periods = periodsFrom(logs, DateTime.now());
++  final lastStart = periods.isEmpty ? null : periods.last.start;
++  final choice = await showDialog<String>(
++    context: context,
++    builder: (c) => SimpleDialog(
++      title: const Text('Pregnancy mode'),
++      children: [
++        const Padding(
++          padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
++          child: Text(
++            'Period and fertility predictions pause, and temperature and ovulation-test loggers are hidden.',
++          ),
++        ),
++        if (lastStart != null)
++          SimpleDialogOption(
++            onPressed: () => Navigator.pop(c, 'last'),
++            child: Text('Use last logged period (${dateKey(lastStart)})'),
++          ),
++        SimpleDialogOption(
++          onPressed: () => Navigator.pop(c, 'lmp'),
++          child: const Text('Choose first day of last period'),
++        ),
++        SimpleDialogOption(
++          onPressed: () => Navigator.pop(c, 'due'),
++          child: const Text('Choose estimated due date'),
++        ),
++        SimpleDialogOption(
++          onPressed: () => Navigator.pop(c, 'skip'),
++          child: const Text('Pause estimates without dates'),
++        ),
++      ],
++    ),
++  );
++  if (choice == null || !context.mounted) return null;
++  DateTime? lmp = choice == 'last' ? lastStart : null;
++  DateTime? due;
++  if (choice == 'lmp') {
++    lmp = await showDatePicker(
++      context: context,
++      firstDate: DateTime.now().subtract(const Duration(days: 300)),
++      lastDate: DateTime.now(),
++      initialDate: lastStart ?? DateTime.now().subtract(const Duration(days: 42)),
++      helpText: 'First day of your last period',
++    );
++    if (lmp == null) return null;
++  } else if (choice == 'due') {
++    due = await showDatePicker(
++      context: context,
++      firstDate: DateTime.now().subtract(const Duration(days: 30)),
++      lastDate: DateTime.now().add(const Duration(days: 285)),
++      initialDate: DateTime.now().add(const Duration(days: 220)),
++      helpText: 'Estimated due date',
++    );
++    if (due == null) return null;
++  }
++  if (choice == 'skip') {
++    final next = Map<String, dynamic>.from(s);
++    if (!isPregnant(s)) {
++      next['pregnancyPrevContext'] = s['context'] as String? ?? naturalContext;
++      if (s['contextSince'] != null) next['pregnancyPrevSince'] = s['contextSince'];
++    }
++    next['context'] = pregnancyContext;
++    next['contextSince'] = dateKey(DateTime.now());
++    next.remove('pregnancyLmp');
++    next.remove('pregnancyDue');
++    return next;
++  }
++  return enterPregnancySettings(s, lmp: lmp, dueDate: due, today: DateTime.now());
++}
++
++Future<Map<String, dynamic>?> runPregnancyExit(
++  BuildContext context,
++  Map<String, dynamic> s,
++) async {
++  final branch = await showDialog<PregnancyExit>(
++    context: context,
++    builder: (c) => SimpleDialog(
++      title: const Text('End pregnancy mode'),
++      children: [
++        SimpleDialogOption(
++          onPressed: () => Navigator.pop(c, PregnancyExit.birth),
++          child: const Text('A baby is born\nSwitch to postpartum (estimates stay paused)'),
++        ),
++        const Divider(),
++        SimpleDialogOption(
++          onPressed: () => Navigator.pop(c, PregnancyExit.loss),
++          child: const Text('I\'m no longer pregnant\nReturn to cycle tracking without using pregnancy dates'),
++        ),
++        const Divider(),
++        SimpleDialogOption(
++          onPressed: () => Navigator.pop(c, PregnancyExit.mistake),
++          child: const Text('Logged by mistake\nRestore my previous cycle history as it was'),
++        ),
++      ],
++    ),
++  );
++  if (branch == null || !context.mounted) return null;
++  var eventDate = DateTime.now();
++  if (branch != PregnancyExit.mistake) {
++    final picked = await showDatePicker(
++      context: context,
++      firstDate: DateTime(1970),
++      lastDate: DateTime.now(),
++      initialDate: DateTime.now(),
++      helpText: branch == PregnancyExit.birth ? 'Delivery date' : 'When did pregnancy end?',
++    );
++    if (picked == null) return null;
++    eventDate = picked;
++  }
++  return exitPregnancySettings(s, branch, eventDate);
++}
++
+ class ModesPage extends StatefulWidget {
+   final Vault vault;
+   const ModesPage({super.key, required this.vault});
+@@ -208,49 +461,173 @@ class _ModesPageState extends State<ModesPage> {
+ 
+   Future<void> set(String key, dynamic value) async {
+     await widget.vault.set(key, value);
+-    if (mounted) setState(() => s[key] = value);
++    if (mounted) {
++      setState(() {
++        if (value == null) {
++          s.remove(key);
++        } else {
++          s[key] = value;
++        }
++      });
++    }
++  }
++
++  Future<void> applySettingsMap(Map<String, dynamic> next) async {
++    await saveSettingsKeys(widget.vault, next);
++    if (mounted) setState(() => s = next);
++  }
++
++  Future<void> handleContextChange(String? v) async {
++    if (v == null || v == s['context']) {
++      if (mounted) setState(() {});
++      return;
++    }
++    if (isPregnant(s) && v != pregnancyContext) {
++      await showPregnancyExitFlow();
++      return;
++    }
++    if (v == pregnancyContext) {
++      await showPregnancySetupFlow();
++      return;
++    }
++    if (v == naturalContext || v == 'Unspecified') {
++      final keepHistory = await showDialog<bool>(
++        context: context,
++        builder: (c) => AlertDialog(
++          title: const Text('Cycle history'),
++          content: const Text(
++            'Do you want to include your earlier cycles in estimates, or start fresh from a date?',
++          ),
++          actions: [
++            TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
++            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Start fresh')),
++            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Keep earlier cycles')),
++          ],
++        ),
++      );
++      if (keepHistory == null) {
++        if (mounted) setState(() {});
++        return;
++      }
++      if (keepHistory) {
++        await set('context', v);
++        await set('contextSince', null);
++        return;
++      }
++    }
++    if (!mounted) return;
++    final date = await showDatePicker(
++      context: context,
++      firstDate: DateTime(1970),
++      lastDate: DateTime.now(),
++      initialDate: DateTime.now(),
++      helpText: 'When did this context begin? Earlier history stays recorded.',
++    );
++    if (date == null) {
++      if (mounted) setState(() {});
++      return;
++    }
++    await set('context', v);
++    await set('contextSince', dateKey(date));
++  }
++
++  Future<void> showPregnancySetupFlow() async {
++    final next = await runPregnancySetup(context, s, logs);
++    if (next == null) {
++      if (mounted) setState(() {});
++      return;
++    }
++    await applySettingsMap(next);
++  }
++
++  Future<void> showPregnancyExitFlow() async {
++    final next = await runPregnancyExit(context, s);
++    if (next == null) {
++      if (mounted) setState(() {});
++      return;
++    }
++    await applySettingsMap(next);
+   }
+ 
+   @override
+-  Widget build(BuildContext context) => Scaffold(
+-    appBar: AppBar(title: const Text('Life situation & templates')),
+-    body: !ready
+-        ? const Center(child: CircularProgressIndicator())
+-        : ListView(
+-            padding: const EdgeInsets.all(24),
+-            children: [
+-              const Text(
+-                'Optional and private. You can change these choices at any time.',
+-              ),
+-              const SizedBox(height: 20),
+-              DropdownButtonFormField<String>(
+-                key: UniqueKey(),
+-                initialValue: s['context'] as String? ?? 'Unspecified',
+-                decoration: const InputDecoration(labelText: 'Life situation'),
+-                items: [
+-                  for (final v in contexts)
+-                    DropdownMenuItem(value: v, child: Text(v)),
++  Widget build(BuildContext context) {
++    final preg = pregnancyInfo(s, DateTime.now());
++    return Scaffold(
++      appBar: AppBar(title: const Text('Life situation & templates')),
++      body: !ready
++          ? const Center(child: CircularProgressIndicator())
++          : ListView(
++              padding: const EdgeInsets.all(24),
++              children: [
++                const Text(
++                  'Optional and private. You can change these choices at any time.',
++                ),
++                const SizedBox(height: 20),
++                DropdownButtonFormField<String>(
++                  key: ValueKey(s['context'] ?? 'Unspecified'),
++                  initialValue: s['context'] as String? ?? 'Unspecified',
++                  isExpanded: true,
++                  decoration: const InputDecoration(labelText: 'Life situation'),
++                  items: [
++                    for (final v in contexts)
++                      DropdownMenuItem(value: v, child: Text(v)),
++                  ],
++                  onChanged: handleContextChange,
++                ),
++                if (isPregnant(s)) ...[
++                  const SizedBox(height: 12),
++                  Card(
++                    child: Padding(
++                      padding: const EdgeInsets.all(16),
++                      child: Column(
++                        crossAxisAlignment: CrossAxisAlignment.start,
++                        children: [
++                          Text(
++                            preg == null
++                                ? 'Pregnancy mode active'
++                                : 'Week ${preg.weeks}, day ${preg.daysIntoWeek} · Due ${dateKey(preg.dueDate)}',
++                            style: Theme.of(context).textTheme.titleMedium,
++                          ),
++                          const SizedBox(height: 8),
++                          Wrap(
++                            spacing: 8,
++                            runSpacing: 8,
++                            children: [
++                              OutlinedButton(
++                                onPressed: showPregnancySetupFlow,
++                                child: Text(preg == null ? 'Set due date or LMP' : 'Update dates'),
++                              ),
++                              TextButton(
++                                onPressed: showPregnancyExitFlow,
++                                child: const Text('End pregnancy mode'),
++                              ),
++                            ],
++                          ),
++                        ],
++                      ),
++                    ),
++                  ),
++                ] else if (s['contextSince'] != null) ...[
++                  const SizedBox(height: 8),
++                  Row(
++                    children: [
++                      Expanded(
++                        child: Text(
++                          'Using cycles from ${s['contextSince']} onward.',
++                          style: Theme.of(context).textTheme.bodySmall,
++                        ),
++                      ),
++                      TextButton(
++                        onPressed: () => set('contextSince', null),
++                        child: const Text('Include earlier'),
++                      ),
++                    ],
++                  ),
+                 ],
+-                onChanged: (v) async {
+-                  final date = await showDatePicker(
+-                    context: context,
+-                    firstDate: DateTime(1970),
+-                    lastDate: DateTime.now(),
+-                    initialDate: DateTime.now(),
+-                    helpText: 'When did this context begin? Earlier history stays recorded.',
+-                  );
+-                  if (date == null) {
+-                    if (mounted) setState(() {});
+-                    return;
+-                  }
+-                  await set('context', v);
+-                  await set('contextSince', dateKey(date));
+-                },
+-              ),
+-              const SizedBox(height: 8),
+-              const Text(
+-                'Changing this starts a separate estimate history from the date you choose. Hormonal contraception, postpartum/breastfeeding and pregnancy pause period and fertility estimates, because bleeding in these situations often doesn\'t follow a cycle.',
+-              ),
++                const SizedBox(height: 8),
++                const Text(
++                  'Hormonal contraception, postpartum/breastfeeding and pregnancy pause period and fertility estimates, because bleeding in these situations often doesn\'t follow a cycle.',
++                ),
+               const Divider(),
+               Text(
+                 'Optional tracking templates',
+@@ -300,7 +677,8 @@ class _ModesPageState extends State<ModesPage> {
+               const Text(
+                 'Clinical reference: ACOG, Heavy and Abnormal Periods; NHS, Period Pain and Missed or Late Periods. Safety rules remain configurable engineering defaults pending clinician review.',
+               ),
+-            ],
+-          ),
+-  );
++              ],
++            ),
++    );
++  }
+ }
+diff --git a/app/lib/period_actions.dart b/app/lib/period_actions.dart
+index 78dd0cc..e7d8a65 100644
+--- a/app/lib/period_actions.dart
++++ b/app/lib/period_actions.dart
+@@ -45,9 +45,7 @@ DailyLog _copy(Map<String, DailyLog> byDate, DateTime d) {
+   return found == null ? DailyLog(date: dateKey(d)) : DailyLog.fromJson(found.toJson());
+ }
+ 
+-bool _empty(DailyLog l) =>
+-    !l.periodStart && !l.periodEnd && l.flow == 'None' && l.clots == 'None' && l.pain == 0 &&
+-    l.notes.trim().isEmpty && l.tags.isEmpty && l.measures.isEmpty;
++bool _empty(DailyLog l) => isEmptyDailyLog(l);
+ 
+ String _fmt(DateTime d) =>
+     '${const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.month - 1]} ${d.day}';
+diff --git a/app/lib/reminders.dart b/app/lib/reminders.dart
+index 28409e0..d40eae0 100644
+--- a/app/lib/reminders.dart
++++ b/app/lib/reminders.dart
+@@ -95,7 +95,7 @@ List<ReminderEvent> plan(CycleState state, ReminderPrefs prefs, DateTime today,
+     add('period', e.earliest.subtract(const Duration(days: 2)), 'Period may start soon',
+         'Your next period could start from ${_short(e.earliest)}. This is an estimate.');
+   }
+-  if (prefs.fertile && fertility && state.status != Status.late) {
++  if (prefs.fertile && fertility && !e.fertilitySuppressed && state.status != Status.late) {
+     add('fertile', e.fertileStart, 'Estimated fertile days begin',
+         'Calendar estimate only. It cannot confirm ovulation and is not contraception.');
+   }
+diff --git a/app/lib/reports.dart b/app/lib/reports.dart
+index f633aad..262a6e9 100644
+--- a/app/lib/reports.dart
++++ b/app/lib/reports.dart
+@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
+ import 'package:pdf/pdf.dart';
+ import 'package:pdf/widgets.dart' as pw;
+ 
++import 'cycle_engine.dart';
+ import 'domain.dart';
++import 'health.dart';
+ import 'vault.dart';
+ import 'modes.dart';
+ 
+@@ -58,9 +60,11 @@ String csvReport(List<DailyLog> logs, Set<String> fields) {
+         if (fields.contains('Measurements'))
+           jsonEncode({
+             for (final e in l.measures.entries)
+-              if (!['medications', 'supplements'].contains(e.key) &&
++              if (!['medications', 'supplements', lhTestKey, legacyOvulationTestKey]
++                      .contains(e.key) &&
+                   !e.key.startsWith('pain:'))
+                 e.key: e.value,
++            if (lhResult(l) != null) lhTestKey: lhResult(l),
+           }),
+         if (fields.contains('Medications')) ...[
+           l.measures['medications'],
+@@ -113,15 +117,31 @@ Future<Uint8List> makePdf(String title, List<String> paragraphs) async {
+   return doc.save();
+ }
+ 
+-List<String> reportText(List<DailyLog> logs, Set<String> fields, String range) {
+-  final cycles = cyclesFrom(logs);
+-  final lengths = cycles.map((c) => c.length).toList()..sort();
++List<String> reportText(
++  List<DailyLog> logs,
++  Set<String> fields,
++  String range, {
++  Map<String, dynamic> settings = const {},
++  DateTime? today,
++}) {
++  final asOf = day(today ?? DateTime.now());
++  final periods = periodsFrom(logs, asOf);
++  final allCycles = cyclesOf(
++    periods,
++    logs,
++    contextSince: settings['contextSince'] as String?,
++  );
++  final used = allCycles.where((c) => c.used).toList();
++  final lengths = used.map((c) => c.length).toList()..sort();
++  final excludedCount = allCycles.length - used.length;
+   return [
+     'Date range: $range\n${logs.length} days recorded. Missing dates do not imply symptom-free days.',
+     if (fields.contains('Cycles'))
+       lengths.isEmpty
+-          ? 'No completed cycles within this range.'
+-          : '${cycles.length} completed cycles. Length range ${lengths.first}–${lengths.last} days; mean ${(lengths.reduce((a, b) => a + b) / lengths.length).toStringAsFixed(1)} days. Exclusions remain marked in the daily records.',
++          ? (allCycles.isEmpty
++              ? 'No completed cycles within this range.'
++              : '${allCycles.length} recorded cycle(s), none usable for estimates (out of 15–60 day range, excluded, or before context change).')
++          : '${lengths.length} usable cycle${lengths.length == 1 ? '' : 's'} (of ${allCycles.length} recorded${excludedCount > 0 ? ', $excludedCount not used in estimates' : ''}). Length range ${lengths.first}–${lengths.last} days; mean ${(lengths.reduce((a, b) => a + b) / lengths.length).toStringAsFixed(1)} days. Exclusions remain marked in the daily records.',
+     'Self-recorded observations for discussion with a clinician. No diagnosis is inferred.',
+     for (final l in logs)
+       [
+@@ -135,16 +155,20 @@ List<String> reportText(List<DailyLog> logs, Set<String> fields, String range) {
+           ...l.measures.entries
+               .where((e) => e.key.startsWith('pain:') && e.value != null)
+               .map((e) => '${e.key}: ${e.value}/10'),
+-        if (fields.contains('Symptoms')) 'Symptoms: ${l.tags.join(', ')}',
+-        if (fields.contains('Measurements'))
++        if (fields.contains('Symptoms'))
++          'Symptoms: ${l.tags.map(canonicalTag).toSet().join(', ')}',
++        if (fields.contains('Measurements')) ...[
++          if (lhResult(l) != null) 'Ovulation test (LH): ${lhResult(l)}',
+           ...l.measures.entries
+               .where(
+                 (e) =>
+-                    !['medications', 'supplements'].contains(e.key) &&
++                    !['medications', 'supplements', lhTestKey, legacyOvulationTestKey]
++                        .contains(e.key) &&
+                     !e.key.startsWith('pain:') &&
+                     e.value != null,
+               )
+               .map((e) => '${e.key}: ${e.value}'),
++        ],
+         if (fields.contains('Medications'))
+           'Medications: ${l.measures['medications'] ?? 'not recorded'}\nSupplements: ${l.measures['supplements'] ?? 'not recorded'}',
+         if (fields.contains('Notes') && l.notes.isNotEmpty) 'Notes: ${l.notes}',
+@@ -250,6 +274,7 @@ class _ReportsPageState extends State<ReportsPage> {
+               filtered,
+               selected,
+               '${dateKey(range.start)} to ${dateKey(range.end)}',
++              settings: settings,
+             );
+       final result = await makePdf(
+         widget.snapshot ? 'A note for you' : 'SheCare · doctor summary',
+diff --git a/app/lib/ui/calendar_view.dart b/app/lib/ui/calendar_view.dart
+index c848682..c26f38c 100644
+--- a/app/lib/ui/calendar_view.dart
++++ b/app/lib/ui/calendar_view.dart
+@@ -6,6 +6,7 @@ import 'package:intl/intl.dart' hide TextDirection;
+ 
+ import '../cycle_engine.dart';
+ import '../domain.dart';
++import '../modes.dart';
+ import 'scope.dart';
+ import 'sheets.dart';
+ import 'tokens.dart';
+@@ -84,7 +85,7 @@ class _CalendarViewState extends State<CalendarView> {
+           },
+         ),
+         const SizedBox(height: Space.md),
+-        _Legend(fertility: scope.showFertility),
++        _Legend(fertility: scope.showFertility && !(scope.state.estimate?.fertilitySuppressed ?? false)),
+         const SizedBox(height: Space.lg),
+         _DayDetail(date: selected, info: model.info(selected)),
+       ],
+@@ -155,15 +156,18 @@ class _DayCell extends StatelessWidget {
+             child: Stack(
+               alignment: Alignment.center,
+               children: [
+-                Text(
+-                  '${date.day}',
+-                  style: TextStyle(
+-                    fontSize: 16,
+-                    color: text,
+-                    fontWeight: today ? FontWeight.w800 : FontWeight.w500,
+-                    decoration: today ? TextDecoration.underline : null,
+-                    decorationColor: text,
+-                    decorationThickness: 2,
++                FittedBox(
++                  fit: BoxFit.scaleDown,
++                  child: Text(
++                    '${date.day}',
++                    style: TextStyle(
++                      fontSize: 16,
++                      color: text,
++                      fontWeight: today ? FontWeight.w800 : FontWeight.w500,
++                      decoration: today ? TextDecoration.underline : null,
++                      decorationColor: text,
++                      decorationThickness: 2,
++                    ),
+                   ),
+                 ),
+                 if (info.kind == DayKind.spotting)
+@@ -332,7 +336,7 @@ class _DayDetail extends StatelessWidget {
+                     onPressed: () => openSheet<void>(context, EditPeriodSheet(period: period!)),
+                     child: const Text('Edit period'),
+                   )
+-                else
++                else if (!isPregnant(scope.settings))
+                   OutlinedButton(
+                     onPressed: () => openSheet<bool>(context, StartPeriodSheet(initialDate: date)),
+                     child: const Text('Period started here'),
+diff --git a/app/lib/ui/insights_view.dart b/app/lib/ui/insights_view.dart
+index 8726e81..92f8731 100644
+--- a/app/lib/ui/insights_view.dart
++++ b/app/lib/ui/insights_view.dart
+@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
+ 
+ import '../cycle_engine.dart';
+ import '../domain.dart';
++import '../health.dart';
+ import '../insights.dart';
+ import '../period_actions.dart';
+ import 'scope.dart';
+@@ -137,6 +138,14 @@ class InsightsView extends StatelessWidget {
+                     'Compared with medical reference ranges${scope.settings['ageRange'] == null ? '' : ' for age ${scope.settings['ageRange']}'}. It looks for patterns worth discussing with a doctor and is not a diagnosis.',
+                     style: context.type.bodySmall,
+                   ),
++                  if (scope.settings['ageRange'] == null && check.skipped == null) ...[
++                    const SizedBox(height: Space.xs),
++                    TextButton(
++                      style: TextButton.styleFrom(padding: EdgeInsets.zero),
++                      onPressed: () => pickAgeRange(context, scope),
++                      child: const Text('Set age range for a closer check'),
++                    ),
++                  ],
+                 ],
+               ),
+             ),
+@@ -357,7 +366,7 @@ List<Observation> symptomObservations(List<DailyLog> logs, List<Period> periods,
+       }
+     }
+     for (final t in l.tags) {
+-      counts.putIfAbsent(t == 'Tired' ? 'Fatigue' : t, () => []).add(cycleDay);
++      counts.putIfAbsent(canonicalTag(t), () => []).add(cycleDay);
+     }
+   }
+   final ranked = counts.entries.where((e) => e.value.length >= 2).toList()
+diff --git a/app/lib/ui/scope.dart b/app/lib/ui/scope.dart
+index 8fc40d8..e9f3455 100644
+--- a/app/lib/ui/scope.dart
++++ b/app/lib/ui/scope.dart
+@@ -34,7 +34,7 @@ class AppScope extends InheritedWidget {
+ 
+   static AppScope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!;
+ 
+-  bool get showFertility => settings['fertility'] != false;
++  bool get showFertility => fertilityAllowed(settings);
+   DailyLog? logFor(DateTime d) {
+     final k = dateKey(d);
+     for (final l in logs) {
+diff --git a/app/lib/ui/sheets.dart b/app/lib/ui/sheets.dart
+index 9418676..c32df2a 100644
+--- a/app/lib/ui/sheets.dart
++++ b/app/lib/ui/sheets.dart
+@@ -7,6 +7,9 @@ import 'package:intl/intl.dart';
+ import '../advanced.dart';
+ import '../cycle_engine.dart';
+ import '../domain.dart';
++import '../health.dart';
++import '../insights.dart';
++import '../modes.dart';
+ import '../period_actions.dart';
+ import 'scope.dart';
+ import 'tokens.dart';
+@@ -112,6 +115,27 @@ Future<DateTime?> pickDay(BuildContext context, {DateTime? initial, DateTime? fi
+   helpText: help,
+ );
+ 
++/// Shared age-range dialog used by Settings and Insights.
++Future<void> pickAgeRange(BuildContext context, AppScope scope) async {
++  final picked = await showDialog<String>(
++    context: context,
++    builder: (c) => SimpleDialog(
++      title: const Text('Age range'),
++      children: [
++        const Padding(
++          padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
++          child: Text('Optional. It stays encrypted on this phone and only changes which reference ranges the cycle health check uses.'),
++        ),
++        for (final a in ageRanges)
++          SimpleDialogOption(onPressed: () => Navigator.pop(c, a), child: Text(a)),
++        SimpleDialogOption(onPressed: () => Navigator.pop(c, ''), child: const Text('Prefer not to say')),
++      ],
++    ),
++  );
++  if (picked == null) return;
++  await scope.setSetting('ageRange', picked.isEmpty ? null : picked);
++}
++
+ /// "My period started" — date and flow, two taps for the common case.
+ class StartPeriodSheet extends StatefulWidget {
+   final DateTime? initialDate;
+@@ -361,8 +385,13 @@ class _CheckInSheetState extends State<CheckInSheet> {
+     if (log == null) {
+       final found = scope.logFor(d);
+       log = found == null ? DailyLog(date: dateKey(d)) : DailyLog.fromJson(found.toJson());
+-      // Legacy tag from earlier versions.
+-      if (log!.tags.remove('Tired')) log!.tags.add('Fatigue');
++      // Normalize legacy symptom aliases so chips stay in sync.
++      final normalizedTags = <String>[];
++      for (final t in log!.tags) {
++        final canon = canonicalTag(t);
++        if (!normalizedTags.contains(canon)) normalizedTags.add(canon);
++      }
++      log!.tags = normalizedTags;
+       note.text = log!.notes;
+       noteOpen = log!.notes.isNotEmpty;
+     }
+@@ -393,7 +422,7 @@ class _CheckInSheetState extends State<CheckInSheet> {
+           label: (v) => v,
+           onSelected: (v) => setState(() => l.flow = v),
+         ),
+-        if (bleeding && !inPeriod && !l.periodStart)
++        if (bleeding && !inPeriod && !l.periodStart && !isPregnant(scope.settings))
+           SwitchListTile(
+             contentPadding: EdgeInsets.zero,
+             title: const Text('This is the first day of my period'),
+@@ -421,14 +450,10 @@ class _CheckInSheetState extends State<CheckInSheet> {
+           fieldLabel(context, 'Ovulation test (LH)'),
+           ChoiceRow<String>(
+             values: const ['negative', 'positive'],
+-            selected: l.measures[lhTestKey] as String?,
++            selected: lhResult(l),
+             label: (v) => v == 'positive' ? 'Positive' : 'Negative',
+             onSelected: (v) => setState(() {
+-              if (l.measures[lhTestKey] == v) {
+-                l.measures.remove(lhTestKey);
+-              } else {
+-                l.measures[lhTestKey] = v;
+-              }
++              setLhResult(l, lhResult(l) == v ? null : v);
+             }),
+           ),
+           Padding(
+@@ -483,9 +508,16 @@ class _CheckInSheetState extends State<CheckInSheet> {
+                     setState(() => busy = false);
+                     return;
+                   }
++                } else if (isEmptyDailyLog(l)) {
++                  final existed = scope.logFor(d) != null;
++                  change = Change(const [], existed ? [l.date] : const []);
+                 }
+                 if (!context.mounted) return;
+-                final ok = await scope.apply(context, change, message: change.summary ?? 'Check-in saved');
++                final ok = await scope.apply(
++                  context,
++                  change,
++                  message: change.summary ?? (change.save.isEmpty && change.delete.isNotEmpty ? 'Check-in cleared' : 'Check-in saved'),
++                );
+                 if (ok) {
+                   nav.pop(true);
+                 } else if (mounted) {
+diff --git a/app/lib/ui/today.dart b/app/lib/ui/today.dart
+index e892dfb..8252747 100644
+--- a/app/lib/ui/today.dart
++++ b/app/lib/ui/today.dart
+@@ -23,11 +23,83 @@ class TodayView extends StatelessWidget {
+     final e = s.estimate;
+     final fertileToday = scope.showFertility &&
+         e != null &&
++        !e.fertilitySuppressed &&
+         s.current == null &&
+         s.status != Status.late &&
+         !today.isBefore(e.fertileStart) &&
+         !today.isAfter(e.fertileEnd);
+     final prompts = healthPrompts(scope.logs, scope.settings, DateTime.now());
++    final pregnant = isPregnant(scope.settings);
++    final preg = pregnancyInfo(scope.settings, DateTime.now());
++
++    if (pregnant) {
++      return ListView(
++        padding: const EdgeInsets.fromLTRB(Space.xl, Space.sm, Space.xl, Space.xl),
++        children: [
++          const SizedBox(height: Space.xxl),
++          Text(preg == null ? 'PREGNANCY MODE' : 'PREGNANCY · WEEK', style: context.type.labelMedium),
++          if (preg != null) ...[
++            Semantics(
++              label: 'Pregnancy week ${preg.weeks}, day ${preg.daysIntoWeek}',
++              excludeSemantics: true,
++              child: Text('${preg.weeks}', style: context.type.displayLarge),
++            ),
++            const SizedBox(height: Space.xl),
++            Text(
++              preg.pastMaxTracked
++                  ? '43+ weeks · Update or end pregnancy mode in Life situation'
++                  : 'Week ${preg.weeks}, day ${preg.daysIntoWeek} · Estimated due date ${shortDate(preg.dueDate)}',
++              style: context.type.headlineMedium,
++            ),
++            const SizedBox(height: Space.xs),
++            Text(
++              'Period and fertility predictions are paused. Temperature and ovulation-test loggers are hidden.',
++              style: context.type.bodyLarge?.copyWith(color: context.tone.inkSoft),
++            ),
++          ] else ...[
++            const SizedBox(height: Space.md),
++            Text('Estimates are paused', style: context.type.headlineLarge),
++            const SizedBox(height: Space.xs),
++            Text(
++              'Add your last period or due date to see gestational weeks, or log how you feel today.',
++              style: context.type.bodyLarge?.copyWith(color: context.tone.inkSoft),
++            ),
++          ],
++          const SizedBox(height: Space.xxl),
++          FilledButton.icon(
++            icon: Icon(checkedIn ? Icons.task_alt : Icons.add),
++            onPressed: () => openSheet<bool>(context, CheckInSheet(date: today)),
++            label: Text(checkedIn ? 'Checked in today · edit' : 'Daily check-in'),
++          ),
++          const SizedBox(height: Space.sm),
++          if (preg == null)
++            OutlinedButton.icon(
++              icon: const Icon(Icons.event_outlined),
++              onPressed: () async {
++                final next = await runPregnancySetup(context, scope.settings, scope.logs);
++                if (next == null) return;
++                await saveSettingsKeys(scope.vault, next);
++                await scope.refresh();
++              },
++              label: const Text('Add due date or last period'),
++            ),
++          TextButton.icon(
++            icon: const Icon(Icons.tune, size: 18),
++            onPressed: () async {
++              final next = await runPregnancyExit(context, scope.settings);
++              if (next == null) return;
++              await saveSettingsKeys(scope.vault, next);
++              await scope.refresh();
++            },
++            label: const Text('End or update pregnancy mode'),
++          ),
++          if (prompts.isNotEmpty) ...[
++            const SizedBox(height: Space.xl),
++            _PromptLink(prompt: prompts.first),
++          ],
++        ],
++      );
++    }
+ 
+     final (String label, String big, String bigSemantics) = switch (s.status) {
+       Status.empty => ('WELCOME', '', ''),
+@@ -277,11 +349,13 @@ class EstimateExplainer extends StatelessWidget {
+         'How accurate this has been for you: with this method, ${record.insideRange} of your last ${record.checked} periods started inside the range shown, and ${record.withinTwoDays} within 2 days of the middle date. The typical miss was ${record.typicalMiss == 1 ? '1 day' : '${record.typicalMiss} days'}${record.largestMiss > record.typicalMiss ? ', the largest ${record.largestMiss} days' : ''}.',
+       if (usual != null)
+         'Your periods usually last ${usual.typical} days, the middle value of your last ${usual.count}${usual.shortest == usual.longest ? '' : ' (from ${usual.shortest} to ${usual.longest} days)'}.',
+-      if (scope.showFertility && e != null && e.lhPositive != null)
++      if (scope.showFertility && e != null && e.fertilitySuppressed)
++        'Because your estimated cycle length is under 20 days, ovulation and fertile-window estimates are hidden for this cycle.',
++      if (scope.showFertility && e != null && !e.fertilitySuppressed && e.lhPositive != null)
+         'You logged a positive ovulation test on ${shortDate(e.lhPositive!)}. Ovulation usually follows within about a day and a half, so it is estimated for ${shortDate(e.ovulation)}, and the fertile window is the 5 days before that plus the day itself. A test suggests ovulation is near; it can\'t confirm it.',
+-      if (scope.showFertility && e != null && e.lhPositive == null && e.lutealCycles > 0)
++      if (scope.showFertility && e != null && !e.fertilitySuppressed && e.lhPositive == null && e.lutealCycles > 0)
+         'Ovulation is estimated as ${e.lutealDays} days before the expected period. That is your own pattern: the middle value from ${e.lutealCycles} cycles where you logged a positive ovulation test. It is still an estimate and can\'t confirm ovulation. The fertile window shown is the 5 days before that estimate plus the day itself, widened by the uncertainty above.',
+-      if (scope.showFertility && (e == null || e.lhPositive == null && e.lutealCycles == 0))
++      if (scope.showFertility && (e == null || (!e.fertilitySuppressed && e.lhPositive == null && e.lutealCycles == 0)))
+         'Ovulation is estimated as $defaultLutealDays days before the expected period. This is a calendar assumption: it can\'t detect or confirm ovulation, and your own pattern may differ. Logging ovulation (LH) test results in the daily check-in lets SheCare learn yours. The fertile window shown is the 5 days before that estimate plus the day itself, widened by the uncertainty above.',
+       'Cycles that look implausible (under $minUsableCycle or over $maxUsableCycle days, often a missed log) and cycles you exclude stay in your history but aren\'t used.',
+     ];
+diff --git a/app/lib/vault.dart b/app/lib/vault.dart
+index eea4f01..d517e58 100644
+--- a/app/lib/vault.dart
++++ b/app/lib/vault.dart
+@@ -139,6 +139,7 @@ class Vault {
+       value: jsonEncode({
+         'salt': salt,
+         'box': base64Encode(box.concatenation()),
++        'database': 'avela.db',
+       }),
+     );
+     await storage.write(key: 'pinLength', value: '${pin.length}');
+@@ -151,10 +152,15 @@ class Vault {
+ 
+   Future<void> unlock(String pin) async {
+     final generation = _generation;
++    final nowMs = DateTime.now().millisecondsSinceEpoch;
+     final until =
+         int.tryParse(await storage.read(key: 'retryAfter') ?? '0') ?? 0;
+-    if (DateTime.now().millisecondsSinceEpoch < until) {
+-      throw StateError('Too many tries. Wait a few seconds, then try again.');
++    if (nowMs < until) {
++      final secs = ((until - nowMs) / 1000).ceil();
++      final wait = secs >= 60
++          ? 'about ${(secs / 60).ceil()} minute${(secs / 60).ceil() == 1 ? '' : 's'}'
++          : '$secs second${secs == 1 ? '' : 's'}';
++      throw StateError('Too many tries. Wait $wait, then try again.');
+     }
+     final envelope = jsonDecode(
+       (await storage.read(key: 'envelope'))!,
+@@ -275,6 +281,10 @@ class Vault {
+       row['name'] as String: jsonDecode(row['body'] as String),
+   };
+   Future<void> set(String name, dynamic value) async {
++    if (value == null) {
++      await _db!.delete('settings', where: 'name = ?', whereArgs: [name]);
++      return;
++    }
+     await _db!.insert('settings', {
+       'name': name,
+       'body': jsonEncode(value),

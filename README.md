@@ -10,12 +10,12 @@ No account. No cloud. No ads or tracking. The app doesn't even ask Android for i
 ![Flutter 3.47](https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white)
 ![Internet permission: none](https://img.shields.io/badge/internet%20permission-none-A14E3B)
 ![Database: SQLCipher AES-256](https://img.shields.io/badge/database-SQLCipher%20AES--256-5B6E58)
-![Tests: 110 passing](https://img.shields.io/badge/tests-110%20passing-2E7D32)
+![Tests: 186 passing](https://img.shields.io/badge/tests-186%20passing-2E7D32)
 ![Status: MVP](https://img.shields.io/badge/status-MVP%2C%20not%20released-8A6D3B)
 
-<img src="docs/images/hero.png" alt="SheCare screens: Today with cycle day 16 and an estimated range, the calendar with recorded, estimated and fertile days, Insights with cycle lengths, and the PIN lock" width="100%">
+<img src="docs/images/hero.webp" alt="SheCare screens: Today with cycle day 13 and the next-period estimate, the calendar with recorded and estimated days, Insights with a cycle chart, and Today in the dark theme" width="100%">
 
-<sub>Every screenshot uses synthetic data from an Android 10 emulator.</sub>
+<sub>Screens are rendered from the app's own code with synthetic data. The "Before and after" pictures further down come from an Android 10 emulator.</sub>
 
 </div>
 
@@ -44,11 +44,12 @@ is too irregular to give a fair guess.
 
 ## What it does
 
-<img src="docs/images/flows.png" alt="Daily check-in chips, the Period started sheet explaining that it moves the start date, the Period ended sheet, and privacy settings" width="100%">
+<img src="docs/images/flows.webp" alt="The daily check-in, the Period started sheet, the doctor report page, and Settings" width="100%">
 
 - **Today** answers three questions at a glance: what cycle day it is, when the next period is
   likely to start, and what to do now. There's one main button, and it changes with the
-  situation: *Log your last period*, *Log period* or *End period*.
+  situation: *Add past periods*, *Period started today* or *Period ended today*. It stays on the first
+  screen, even on a small phone.
 - **Two-tap logging.** Choose the start day (Today, Yesterday, two days ago or Earlier…), pick
   the flow, and save. Every change can be undone. If you pick a day just before a period
   you've already logged, the app moves that period's start instead of adding a second one,
@@ -67,14 +68,14 @@ is too irregular to give a fair guess.
   last one. A repeated finding is shown as worth mentioning to a doctor, never as a diagnosis.
 - **Reminders** before your period, when the fertile window begins, if a period is late, and a
   daily check-in. By default the notification reads only *"A gentle reminder / Tap to open."*
-- **Optional app lock** with a 4–12 digit PIN on a number pad. The app opens as soon as the
+- **Optional app lock** with a 4-digit PIN on a number pad. Longer PINs from older versions still work. The app opens as soon as the
   last digit is typed, so there's no Unlock button to tap. Strong biometrics are optional.
 - **Discretion.** Screens are hidden from the app switcher and screenshots. An optional launcher
   icon shows as "Notes".
 - **Your data, your exit.** An encrypted backup with a separate recovery key. A PDF or CSV export
   for a doctor, with an explanation before anything is written unencrypted. *Delete all* wipes
   the database, keys, settings and reminders.
-- **Life situations.** Hormonal contraception, pregnancy, postpartum and perimenopause pause the
+- **Life situations.** Hormonal contraception, pregnancy and postpartum pause the
   estimates, because bleeding then often doesn't follow a cycle.
 
 ## How it works
@@ -82,7 +83,7 @@ is too irregular to give a fair guess.
 ### Architecture
 
 Everything runs in one process on the phone. The cycle engine is pure Dart with no I/O, so all
-110 unit and widget tests run without a device.
+186 unit and widget tests run without a device.
 
 ```mermaid
 flowchart LR
@@ -168,7 +169,7 @@ method can't do much better: about 70% of the remaining squared error is plain
 month-to-month variation within each woman (within-woman variance 7.5 days², against a squared
 error of 10.7 days²).
 
-**Worked example.** I reproduced this with the real engine, and it matches the screenshots above.
+**Worked example.** Reproduced with the real engine.
 
 | Input | Value |
 |---|---|
@@ -203,8 +204,8 @@ stateDiagram-v2
     Between --> NoEstimate: cycles too irregular,<br/>or a life situation pauses estimates
     NoEstimate --> OnPeriod: log a period
 
-    Empty: Let's start with your last period
-    OnPeriod: Period day N · End period
+    Empty: Your cycle starts here
+    OnPeriod: Period day N · Period ended today
     Between: Cycle day N · Next period in about X days
     DueNow: Your period could start any day
     Late: No new period logged yet · cycles vary
@@ -234,9 +235,9 @@ What changed, measured:
 | | Before | After |
 |---|---|---|
 | Release APK for a typical phone | 72.3 MB universal APK | **11.2 MB** arm64 APK |
-| Tabs | 4 (Home, Log, Calendar, Insights) | 3 (Today, Calendar, Insights) |
-| PIN | Mandatory, 6–12 digits, then tap Unlock | Optional, 4–12 digits, opens on the last digit |
-| Automated tests | 23 unit and widget tests, 1 on-device | 110 unit and widget tests, 2 on-device |
+| Tabs | 4 (Home, Log, Calendar, Insights) | 4 (Today, Calendar, Insights, Settings) |
+| PIN | Mandatory, 6–12 digits, then tap Unlock | Optional, 4 digits, opens on the last digit |
+| Automated tests | 23 unit and widget tests, 1 on-device | 186 unit and widget tests, 2 on-device |
 
 ## Project status
 
@@ -266,7 +267,7 @@ newer.
 cd app
 flutter pub get
 flutter analyze
-flutter test                 # 110 unit and widget tests, no device needed
+flutter test                 # 186 unit and widget tests, no device needed
 flutter run                  # debug build on a connected phone or emulator
 ```
 
@@ -331,7 +332,7 @@ app/
     main.dart              app shell, onboarding, settings
     ui/                    Today, Calendar, Insights, sheets, lock pad, design tokens
   android/app/src/main/kotlin/   alarms, FLAG_SECURE, launcher alias, file picker
-  test/                    110 unit and widget tests
+  test/                    186 unit and widget tests
   integration_test/        on-device vault and UI tests
 docs/                      product review, prediction method, privacy, verification, screenshots
 design/mockups/, AVELA_PRD.md   original design direction and requirements
@@ -344,7 +345,10 @@ tools/                     Windows build and check scripts
 |---|---:|---|
 | `cycle_engine_test.dart` | 32 | Regular, short, long, outlier, drifting and irregular histories; ranges; withholding; fertile window |
 | `period_actions_test.dart` | 19 | Start, end, edit and delete rules, overlap checks, moving a start earlier, repairing old data |
-| `widget_test.dart` | 9 | Empty state, between periods, on period, 2× text with dark theme, the lock pad |
+| `widget_test.dart` | 10 | Empty state, between periods, on period, 2× text with dark theme, the lock pad |
+| `redesign_test.dart`, `audit_p2_baseline_test.dart` | 43 + 9 | Every screen at 360×640 and 412×915, 1× and 2× text, light and dark: no overflow, 48 dp tap targets, WCAG text contrast |
+| `insights_test.dart`, `p0_p1_red_green_test.dart` | 23 + 15 | Cycle health check, track record, LH tests, pregnancy mode, backup of clinical settings |
+| `ui_polish_test.dart` | 9 | Main action above the menu, a new day after midnight, one week start, clearing a pain region, units, backup feedback |
 | `prediction_test.dart` | 6 | The older forecast in `domain.dart`: ranges, sparse and irregular histories, leap days, exclusions |
 | `health_test.dart`, `modes_test.dart`, `reminders_test.dart` | 5 + 5 + 5 | Tag catalogue and measurements, life situations and health prompts, neutral reminder text and storage |
 | `backup_test.dart`, `forecast_invariants_test.dart` | 4 + 1 | Backup round trip, wrong key and tampering rejected, CSV formula neutralising, forecast invariants |
