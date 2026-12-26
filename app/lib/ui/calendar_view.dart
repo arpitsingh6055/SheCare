@@ -56,23 +56,31 @@ class _CalendarViewState extends State<CalendarView> {
     final model = CalendarModel(scope.state, scope.logs, DateTime.now(), showFertility: scope.showFertility);
     final first = DateTime.utc(month.year, month.month);
     final days = DateTime.utc(month.year, month.month + 1, 0).day;
-    final lead = first.weekday - 1; // Monday first
+    final lead = blanksBefore(context, first);
     final isThisMonth = month.year == DateTime.now().year && month.month == DateTime.now().month;
     final today = day(DateTime.now());
     final edit = editing;
     final canEdit = !isPregnant(scope.settings);
+    // Seven 48 dp targets need 336 dp; anything wider goes to the margins, up
+    // to the 20 dp the other tabs use.
+    final side = ((MediaQuery.sizeOf(context).width - 336) / 2).clamp(6.0, Space.lg + 4);
+    final inset = Space.lg + 4 - side;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(6, Space.md, 6, navClearance),
+      padding: EdgeInsets.fromLTRB(side, Space.md, side, navClearance),
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(Space.lg - 2, 0, Space.xs, 0),
+          padding: EdgeInsets.only(left: inset),
           child: Row(
             children: [
               Expanded(
                 child: Semantics(
                   header: true,
                   liveRegion: true,
-                  child: Text(DateFormat.yMMMM().format(month), style: context.type.headlineLarge),
+                  child: MediaQuery.withClampedTextScaling(
+                    // Already large; beyond this "September" breaks mid-word.
+                    maxScaleFactor: 1.3,
+                    child: Text(DateFormat.yMMMM().format(month), style: context.type.headlineLarge),
+                  ),
                 ),
               ),
               IconButton(tooltip: 'Previous month', onPressed: () => shift(-1), icon: const Icon(Icons.chevron_left)),
@@ -81,7 +89,7 @@ class _CalendarViewState extends State<CalendarView> {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.lg - 2),
+          padding: EdgeInsets.symmetric(horizontal: inset),
           child: Wrap(
             spacing: Space.sm,
             runSpacing: Space.xs,
@@ -106,7 +114,7 @@ class _CalendarViewState extends State<CalendarView> {
         ),
         if (edit != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(Space.sm, Space.sm, Space.sm, 0),
+            padding: const EdgeInsets.only(top: Space.sm),
             child: Panel(
               color: context.tone.periodSoft,
               padding: const EdgeInsets.fromLTRB(Space.lg, Space.md, Space.sm, Space.sm),
@@ -136,18 +144,16 @@ class _CalendarViewState extends State<CalendarView> {
             ),
           ),
         const SizedBox(height: Space.md),
-        Panel(
-          padding: const EdgeInsets.fromLTRB(1, Space.lg, 1, Space.lg),
+        GestureDetector(
+          onHorizontalDragEnd: (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v.abs() > 250) shift(v < 0 ? 1 : -1);
+          },
+          child: Panel(
+          padding: const EdgeInsets.symmetric(vertical: Space.lg),
           child: Column(
             children: [
-        ExcludeSemantics(
-          child: Row(
-            children: [
-              for (final d in ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
-                Expanded(child: Center(child: Text(d, style: context.type.labelSmall))),
-            ],
-          ),
-        ),
+        const WeekdayRow(),
         const SizedBox(height: Space.xs),
         GridView.builder(
           shrinkWrap: true,
@@ -185,12 +191,10 @@ class _CalendarViewState extends State<CalendarView> {
             ],
           ),
         ),
+        ),
         const SizedBox(height: Space.lg),
         if (edit == null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-            child: _DayDetail(date: selected, info: model.info(selected)),
-          ),
+          _DayDetail(date: selected, info: model.info(selected)),
       ],
     );
   }
@@ -345,8 +349,9 @@ class _Legend extends StatelessWidget {
     Widget circle({Color? fill, BoxBorder? border}) =>
         Container(width: 18, height: 18, decoration: BoxDecoration(shape: BoxShape.circle, color: fill, border: border));
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+      padding: const EdgeInsets.symmetric(horizontal: Space.md),
       child: Wrap(
+        alignment: WrapAlignment.center,
         spacing: Space.lg,
         runSpacing: Space.sm,
         children: [
@@ -364,6 +369,12 @@ class _Legend extends StatelessWidget {
   }
 }
 
+/// Two actions side by side on a 360 dp phone.
+final _compact = ButtonStyle(
+  minimumSize: const WidgetStatePropertyAll(Size(64, 48)),
+  padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 18, vertical: Space.sm)),
+);
+
 class _DayDetail extends StatelessWidget {
   final DateTime date;
   final DayInfo info;
@@ -380,8 +391,9 @@ class _DayDetail extends StatelessWidget {
     }
     final summary = <String>[
       if (log != null && log.flow != 'None') '${log.flow} ${log.flow == 'Spotting' ? '' : 'flow'}'.trim(),
+      if (log != null && log.pain > 0) 'Pain: ${painLevels[log.pain]?.toLowerCase() ?? '${log.pain}/10'}',
       ...?log?.tags,
-      if (log?.measures['energy'] != null) 'Energy: ${energyLevels[(log!.measures['energy'] as num).round()] ?? log.measures['energy']}',
+      if (log?.measures['energy'] != null) 'Energy: ${energyLevels[(log!.measures['energy'] as num).round()]?.toLowerCase() ?? log.measures['energy']}',
     ];
     return Panel(
       child: Column(
@@ -390,15 +402,7 @@ class _DayDetail extends StatelessWidget {
           Text(longDate(date), style: context.type.titleMedium),
           if (kindLabel(info.kind).isNotEmpty) ...[
             const SizedBox(height: Space.xs),
-            Row(
-              children: [
-                Flexible(child: Text(kindLabel(info.kind), style: context.type.bodyMedium?.copyWith(color: context.tone.inkSoft))),
-                if (info.kind == DayKind.predicted || info.kind == DayKind.fertile || info.kind == DayKind.ovulation) ...[
-                  const SizedBox(width: Space.sm),
-                  const EstimateTag(),
-                ],
-              ],
-            ),
+            Text(kindLabel(info.kind), style: context.type.bodyMedium?.copyWith(color: context.tone.inkSoft)),
           ],
           if (period != null && !future) ...[
             const SizedBox(height: Space.xs),
@@ -431,17 +435,20 @@ class _DayDetail extends StatelessWidget {
               spacing: Space.sm,
               runSpacing: Space.sm,
               children: [
-                FilledButton.tonal(
+                FilledButton(
+                  style: _compact,
                   onPressed: () => openSheet<bool>(context, CheckInSheet(date: date)),
                   child: Text(log == null ? 'Add check-in' : 'Edit check-in'),
                 ),
                 if (period != null)
                   OutlinedButton(
+                    style: _compact,
                     onPressed: () => openSheet<void>(context, EditPeriodSheet(period: period!)),
                     child: const Text('Edit period'),
                   )
                 else if (!isPregnant(scope.settings))
                   OutlinedButton(
+                    style: _compact,
                     onPressed: () => openSheet<bool>(context, StartPeriodSheet(initialDate: date)),
                     child: const Text('Period started here'),
                   ),

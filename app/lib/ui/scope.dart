@@ -17,6 +17,9 @@ class AppScope extends InheritedWidget {
   final Future<void> Function() refresh;
   final VoidCallback lock;
   final CycleState state;
+
+  /// The day [state] was worked out for.
+  final DateTime today = day(DateTime.now());
   AppScope({
     super.key,
     required this.logs,
@@ -88,7 +91,7 @@ class AppScope extends InheritedWidget {
   }
 
   @override
-  bool updateShouldNotify(AppScope old) => old.logs != logs || old.settings != settings;
+  bool updateShouldNotify(AppScope old) => old.logs != logs || old.settings != settings || old.today != today;
 }
 
 /// Re-plans reminders whenever records or settings change.
@@ -100,3 +103,43 @@ Future<void> resync(List<DailyLog> logs, Map<String, dynamic> settings) => syncR
 /// Shows a one-line error from period rules in the current sheet/screen.
 void showPeriodError(BuildContext context, Object e) =>
     toast(context, e is PeriodError ? e.message : 'Something went wrong. Nothing was changed.');
+
+/// Rebuilds when the app comes back on a later day than it was last shown.
+/// Without this, an app left open overnight kept yesterday's cycle day,
+/// estimate and "today" until something was logged.
+class DayRefresher extends StatefulWidget {
+  final Widget Function(BuildContext context, DateTime today) builder;
+  final VoidCallback? onNewDay;
+  final DateTime Function() now;
+  const DayRefresher({super.key, required this.builder, this.onNewDay, this.now = DateTime.now});
+  @override
+  State<DayRefresher> createState() => _DayRefresherState();
+}
+
+class _DayRefresherState extends State<DayRefresher> with WidgetsBindingObserver {
+  late DateTime shown = day(widget.now());
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final today = day(widget.now());
+    if (today == shown) return;
+    setState(() => shown = today);
+    widget.onNewDay?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, shown);
+}

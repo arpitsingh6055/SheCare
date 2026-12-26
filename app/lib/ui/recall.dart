@@ -107,7 +107,7 @@ class _PeriodRecallState extends State<PeriodRecall> {
             padding: const EdgeInsets.symmetric(horizontal: Space.xl),
             child: Wrap(
               spacing: Space.sm,
-              runSpacing: Space.sm,
+              runSpacing: 0,
               children: [
                 for (final p in ps.reversed)
                   InputChip(
@@ -150,7 +150,7 @@ class _PeriodRecallState extends State<PeriodRecall> {
           padding: const EdgeInsets.symmetric(horizontal: Space.xl),
           child: Wrap(
             spacing: Space.sm,
-            runSpacing: Space.sm,
+            runSpacing: 0,
             children: [
               for (final d in [3, 4, 5, 6, 7, 8])
                 ChoiceChip(
@@ -261,7 +261,7 @@ class _RecallMonth extends StatelessWidget {
   Widget build(BuildContext context) {
     final today = day(DateTime.now());
     final days = DateTime.utc(month.year, month.month + 1, 0).day;
-    final lead = month.weekday - 1;
+    final lead = blanksBefore(context, month);
     final logged = periodDays(existing, today);
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.sm, Space.md, Space.sm, Space.md),
@@ -273,14 +273,7 @@ class _RecallMonth extends StatelessWidget {
             child: Semantics(header: true, child: Text(DateFormat.yMMMM().format(month), style: context.type.headlineSmall)),
           ),
           const SizedBox(height: Space.sm),
-          ExcludeSemantics(
-            child: Row(
-              children: [
-                for (final d in ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
-                  Expanded(child: Center(child: Text(d, style: context.type.labelSmall))),
-              ],
-            ),
-          ),
+          const WeekdayRow(),
           const SizedBox(height: Space.xs),
           GridView.builder(
             shrinkWrap: true,

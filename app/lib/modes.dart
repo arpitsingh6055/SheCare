@@ -4,6 +4,8 @@ import 'cycle_engine.dart';
 import 'domain.dart';
 import 'health.dart';
 import 'insights.dart';
+import 'ui/sheets.dart' show ChoiceRow, longDate;
+import 'ui/tokens.dart';
 import 'vault.dart';
 
 const naturalContext = 'Natural cycles';
@@ -509,7 +511,7 @@ class _ModesPageState extends State<ModesPage> {
   }
 
   Future<void> handleContextChange(String? v) async {
-    if (v == null || v == s['context']) {
+    if (v == null || v == (s['context'] ?? 'Unspecified')) {
       if (mounted) setState(() {});
       return;
     }
@@ -583,146 +585,121 @@ class _ModesPageState extends State<ModesPage> {
   @override
   Widget build(BuildContext context) {
     final preg = pregnancyInfo(s, DateTime.now());
-    return Scaffold(
-      appBar: AppBar(title: const Text('Life situation & templates')),
-      body: !ready
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                const Text(
-                  'Optional and private. You can change these choices at any time.',
-                ),
-                const SizedBox(height: 20),
-                DropdownButtonFormField<String>(
-                  key: ValueKey(s['context'] ?? 'Unspecified'),
-                  initialValue: s['context'] as String? ?? 'Unspecified',
-                  isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Life situation'),
-                  items: [
-                    for (final v in contexts)
-                      DropdownMenuItem(value: v, child: Text(v)),
-                  ],
-                  onChanged: handleContextChange,
-                ),
-                if (s['context'] == contraceptionContext) ...[
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    key: ValueKey(s[contraceptionMethodKey] ?? 'none'),
-                    initialValue: contraceptionMethods.contains(s[contraceptionMethodKey]) ? s[contraceptionMethodKey] as String : null,
-                    isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Which method? (optional)'),
-                    items: [for (final m in contraceptionMethods) DropdownMenuItem(value: m, child: Text(m))],
-                    onChanged: (v) => set(contraceptionMethodKey, v),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(contraceptionPauseReason(s), style: Theme.of(context).textTheme.bodySmall),
-                ],
-                if (isPregnant(s)) ...[
-                  const SizedBox(height: 12),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            preg == null
-                                ? 'Pregnancy mode active'
-                                : 'Week ${preg.weeks}, day ${preg.daysIntoWeek} · Due ${dateKey(preg.dueDate)}',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              OutlinedButton(
-                                onPressed: showPregnancySetupFlow,
-                                child: Text(preg == null ? 'Set due date or LMP' : 'Update dates'),
-                              ),
-                              TextButton(
-                                onPressed: showPregnancyExitFlow,
-                                child: const Text('End pregnancy mode'),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ] else if (s['contextSince'] != null) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Using cycles from ${s['contextSince']} onward.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => set('contextSince', null),
-                        child: const Text('Include earlier'),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 8),
-                const Text(
-                  'Hormonal contraception, postpartum/breastfeeding and pregnancy pause period and fertility estimates, because bleeding in these situations often doesn\'t follow a cycle. A copper IUD is not hormonal, so cycles are estimated as usual. Hidden estimates don\'t mean you can\'t get pregnant.',
-                ),
-              const Divider(),
-              Text(
-                'Optional tracking templates',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const Text(
-                'Select a template to make related symptoms easier to find. Selecting one does not mean you have the condition.',
-              ),
-              for (final mode in templates.keys)
-                SwitchListTile(
+    final current = s['context'] as String? ?? 'Unspecified';
+    final modes = List<String>.from(s['modes'] as List? ?? []);
+    final soft = context.type.bodyMedium?.copyWith(color: context.tone.inkSoft);
+    if (!ready) {
+      return const Scaffold(body: Atmosphere(child: Center(child: CircularProgressIndicator())));
+    }
+    return PageFrame(
+      title: 'Life situation & templates',
+      intro: 'Optional and private. You can change these choices at any time.',
+      children: [
+        PageSection(
+          title: 'Life situation',
+          children: [
+            for (final v in contexts)
+              Semantics(
+                selected: v == current,
+                inMutuallyExclusiveGroup: true,
+                child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(mode),
-                  value: (s['modes'] as List? ?? []).contains(mode),
-                  onChanged: (v) async {
-                    final selected = List<String>.from(
-                      s['modes'] as List? ?? [],
-                    );
-                    v ? selected.add(mode) : selected.remove(mode);
-                    await set('modes', selected);
-                  },
-                ),
-              for (final mode in List<String>.from(s['modes'] as List? ?? []))
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '$mode · patterns to discuss',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        Text(conditionSummary(mode, logs)),
-                      ],
-                    ),
+                  title: Text(v == 'Unspecified' ? 'Not set' : v),
+                  subtitle: Text(regularForecastAllowed({'context': v}) ? 'Estimates on' : 'Estimates paused'),
+                  trailing: Icon(
+                    v == current ? Icons.check_circle : Icons.circle_outlined,
+                    color: v == current ? context.tone.ink : context.tone.inkSoft,
                   ),
+                  onTap: () => handleContextChange(v),
                 ),
-              const Divider(),
+              ),
+            if (current == contraceptionContext) ...[
+              const SizedBox(height: Space.md),
+              Text('Which method? (optional)', style: context.type.titleMedium),
+              const SizedBox(height: Space.sm),
+              ChoiceRow<String>(
+                values: contraceptionMethods,
+                selected: s[contraceptionMethodKey] as String?,
+                label: (v) => v,
+                onSelected: (v) => set(contraceptionMethodKey, v),
+              ),
+              const SizedBox(height: Space.sm),
+              Notice(contraceptionPauseReason(s)),
+            ],
+            if (isPregnant(s)) ...[
+              const SizedBox(height: Space.md),
               Text(
-                'Understand your observations',
-                style: Theme.of(context).textTheme.headlineMedium,
+                preg == null
+                    ? 'Pregnancy mode active'
+                    : 'Week ${preg.weeks}, day ${preg.daysIntoWeek} · Due ${longDate(preg.dueDate)}',
+                style: context.type.titleMedium,
               ),
-              const Text(
-                'Ovulation is the release of an egg. Its timing varies. A calendar cannot confirm it. A sustained temperature rise can be consistent with possible ovulation after the event, but illness, sleep and measurement timing can change readings. Mucus observations and ovulation tests are clues, not proof.\n\nThere are no “safe days” in SheCare. Do not use estimates to prevent pregnancy. You can hide fertility estimates in Settings.',
+              const SizedBox(height: Space.sm),
+              Wrap(
+                spacing: Space.sm,
+                runSpacing: Space.sm,
+                children: [
+                  OutlinedButton(
+                    onPressed: showPregnancySetupFlow,
+                    child: Text(preg == null ? 'Set due date or LMP' : 'Update dates'),
+                  ),
+                  TextButton(onPressed: showPregnancyExitFlow, child: const Text('End pregnancy mode')),
+                ],
               ),
-              const SizedBox(height: 16),
-              const Text(
-                'Clinical reference: ACOG, Heavy and Abnormal Periods; NHS, Period Pain and Missed or Late Periods. Safety rules remain configurable engineering defaults pending clinician review.',
+            ] else if (s['contextSince'] != null) ...[
+              const SizedBox(height: Space.md),
+              Text('Using cycles from ${longDate(civilDate(s['contextSince'] as String))} onward.', style: soft),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                  onPressed: () => set('contextSince', null),
+                  child: const Text('Include earlier cycles'),
+                ),
               ),
-              ],
+            ],
+            const SizedBox(height: Space.md),
+            Text(
+              'Hormonal contraception, postpartum/breastfeeding and pregnancy pause period and fertility estimates, because bleeding in these situations often doesn\'t follow a cycle. A copper IUD is not hormonal, so cycles are estimated as usual. Hidden estimates don\'t mean you can\'t get pregnant.',
+              style: context.type.bodySmall,
             ),
+          ],
+        ),
+        PageSection(
+          title: 'Tracking templates',
+          intro: 'Select a template to make related symptoms easier to find. Selecting one does not mean you have the condition.',
+          children: [
+            for (final mode in templates.keys) ...[
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(mode),
+                subtitle: Text(templates[mode]!.join(', ')),
+                value: modes.contains(mode),
+                onChanged: (v) => set('modes', [...modes.where((m) => m != mode), if (v) mode]),
+              ),
+              if (modes.contains(mode))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.md),
+                  child: Notice('Patterns to discuss\n${conditionSummary(mode, logs)}'),
+                ),
+            ],
+          ],
+        ),
+        PageSection(
+          title: 'Understand your observations',
+          children: [
+            Text(
+              'Ovulation is the release of an egg. Its timing varies. A calendar cannot confirm it. A sustained temperature rise can be consistent with possible ovulation after the event, but illness, sleep and measurement timing can change readings. Mucus observations and ovulation tests are clues, not proof.\n\nThere are no “safe days” in SheCare. Do not use estimates to prevent pregnancy. You can hide fertility estimates in Settings.',
+              style: soft,
+            ),
+            const SizedBox(height: Space.md),
+            Text(
+              'Clinical reference: ACOG, Heavy and Abnormal Periods; NHS, Period Pain and Missed or Late Periods. Safety rules remain configurable engineering defaults pending clinician review.',
+              style: context.type.bodySmall,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
