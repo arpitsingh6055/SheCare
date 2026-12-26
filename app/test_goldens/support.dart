@@ -9,10 +9,12 @@
 // The PNGs land in test_goldens/out/<phase>/ (phase from GOLDEN_PHASE).
 
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:avela/domain.dart';
 import 'package:avela/vault.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,13 +51,24 @@ ThemeData withDeviceFonts(ThemeData t) {
   );
 }
 
+/// The SDK ships `Roboto-Regular.ttf`; Windows ignores case, Linux doesn't.
+File _anyCase(String path) {
+  final f = File(path);
+  if (f.existsSync()) return f;
+  final name = path.split('/').last.toLowerCase();
+  return f.parent.listSync().whereType<File>().firstWhere((x) => x.path.split(RegExp(r'[/\\\\]')).last.toLowerCase() == name);
+}
+
 Future<void> loadFonts() async {
   final root = Directory.current.path; // app/
-  final sdk = '$root/../.tooling/flutter/bin/cache/artifacts/material_fonts';
+  // The project-local toolchain on Windows, or whichever SDK runs the tests.
+  final local = '$root/../.tooling/flutter';
+  final flutter = Directory(local).existsSync() ? local : Platform.environment['FLUTTER_ROOT'] ?? local;
+  final sdk = '$flutter/bin/cache/artifacts/material_fonts';
   Future<void> family(String name, List<String> files) async {
     final loader = FontLoader(name);
     for (final f in files) {
-      final bytes = File(f).readAsBytesSync();
+      final bytes = _anyCase(f).readAsBytesSync();
       loader.addFont(Future.value(ByteData.view(bytes.buffer)));
     }
     await loader.load();
@@ -64,6 +77,7 @@ Future<void> loadFonts() async {
   await family('Ahem', ['$sdk/roboto-regular.ttf', '$sdk/roboto-medium.ttf', '$sdk/roboto-bold.ttf']);
   await family('FlutterTest', ['$sdk/roboto-regular.ttf', '$sdk/roboto-medium.ttf', '$sdk/roboto-bold.ttf']);
   await family('Roboto', ['$sdk/roboto-regular.ttf', '$sdk/roboto-medium.ttf', '$sdk/roboto-bold.ttf']);
+  await family('monospace', ['$sdk/roboto-regular.ttf']);
   await family('MaterialIcons', ['$sdk/materialicons-regular.otf']);
   await family('PlusJakartaSans', [
     for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) '$root/assets/fonts/PlusJakartaSans-$w.ttf',
@@ -185,6 +199,19 @@ Future<void> shoot(WidgetTester tester, String name, Viewport v) async {
   }
   if (phase != 'before') expect(ex, isNull, reason: '$name @ $v threw: $ex');
   await expectLater(find.byType(MaterialApp).first, matchesGoldenFile('out/$phase/${name}__$v.png'));
+  // GOLDEN_SHARP=1 also writes 2x captures for the README and store pages.
+  if (Platform.environment['GOLDEN_SHARP'] != null && v.scale == 1) {
+    await tester.runAsync(() async {
+      // ignore: invalid_use_of_protected_member
+      final layer = tester.binding.renderViews.first.layer! as OffsetLayer;
+      final image = await layer.toImage(Offset.zero & v.size, pixelRatio: 2);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      File('test_goldens/out/sharp/${name}__$v.png')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(png!.buffer.asUint8List());
+      image.dispose();
+    });
+  }
 }
 
 /// Image decoding runs on real async in tests: decode every on-screen image

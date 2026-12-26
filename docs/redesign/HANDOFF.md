@@ -1,5 +1,13 @@
 # Hand-off: "2026 glass" redesign (branch `redesign/2026-glass`)
 
+> **Update, 2026-12-26.** The redesign was finished on `claude/project-thread-3rous4`. Where this
+> file and the code differ, the code is current. Main differences: Today is one card (ring with the
+> day in its centre, the answer, the action) and the "swoop" timeline is gone; the week strip shows
+> three days either side of today; the menu is a solid bar with labels; Insights has a cycle chart;
+> Settings is grouped into cards; the check-in details, life situation, backup and report pages use
+> `PageFrame` / `PageSection` / `Notice` from `tokens.dart`. `flutter test`: 186 passing. Still not
+> done: a run on an emulator or a real phone.
+
 Written 2026-12-21 on the owner's Windows PC, when work moved to cloud
 sessions. The branch starts at `9cc89ba` (end of `redesign/warm-editorial`).
 

@@ -7,7 +7,10 @@
 library;
 
 import 'package:avela/advanced.dart';
+import 'package:avela/backup_page.dart';
 import 'package:avela/domain.dart';
+import 'package:avela/modes.dart';
+import 'package:avela/reports.dart';
 import 'package:avela/main.dart';
 import 'package:avela/ui/lock_page.dart';
 import 'package:avela/ui/pin_pad.dart';
@@ -189,6 +192,33 @@ void main() {
         await shoot(t, 'settings_1', v);
         Navigator.of(t.element(find.byType(Shell, skipOffstage: false))).push(MaterialPageRoute<String>(builder: (_) => const PinSetupPage()));
         await shoot(t, 'settings_2_pin_setup', v);
+      });
+
+      shot('pages behind Settings', (t) async {
+        await setViewport(t, v);
+        final vault = FakeVault(logs: Fixtures.many(), settings: {
+          'context': contraceptionContext,
+          'contraceptionMethod': 'Hormonal IUD',
+          'modes': ['PMDD'],
+          'backupKey': 'EXAMPLEKEYEXAMPLEKEYEXAMPLEKEYEXAMPLEKEY123=',
+        });
+        for (final (name, page) in <(String, Widget)>[
+          ('page_1_modes', ModesPage(vault: vault)),
+          ('page_2_backup', BackupPage(vault: vault)),
+          ('page_3_reports', ReportsPage(vault: vault)),
+          ('page_4_snapshot', ReportsPage(vault: vault, snapshot: true)),
+        ]) {
+          await t.pumpWidget(app(page));
+          await shoot(t, name, v);
+        }
+        final log = DailyLog(date: dateKey(ago(3)), pain: 6, measures: {'pain:Abdomen': 6});
+        await t.pumpWidget(app(AdvancedLog(log: log, vault: vault)));
+        await t.pumpAndSettle();
+        for (final (name, text) in [('page_5_details_measure', 'Mood, energy and sleep'), ('page_6_details_body', 'Where does it hurt?')]) {
+          await t.scrollUntilVisible(find.text(text), 200, scrollable: find.byType(Scrollable).first);
+          await Scrollable.ensureVisible(t.element(find.text(text)));
+          await shoot(t, name, v);
+        }
       });
     });
   }

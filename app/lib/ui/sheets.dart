@@ -94,12 +94,121 @@ class ChoiceRow<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: Space.sm,
-    runSpacing: Space.sm,
+    runSpacing: 0,
     children: [
       for (final v in values)
         ChoiceChip(label: Text(label(v)), selected: v == selected, onSelected: (_) => onSelected(v)),
     ],
   );
+}
+
+/// Bleeding as one scale: five equal steps with a drop that fills up, so all
+/// the options are on one line and nothing moves when one is picked. Falls
+/// back to wrapping chips when large text wouldn't fit.
+class FlowPicker extends StatelessWidget {
+  final String? selected;
+  final ValueChanged<String> onSelected;
+  const FlowPicker({super.key, required this.selected, required this.onSelected});
+
+  static const levels = ['None', 'Spotting', 'Light', 'Medium', 'Heavy'];
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tone;
+    if (MediaQuery.textScalerOf(context).scale(12) > 14) {
+      return ChoiceRow<String>(values: levels, selected: selected, label: (v) => v, onSelected: onSelected);
+    }
+    return Row(
+      children: [
+        for (final (i, v) in levels.indexed)
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(left: i == 0 ? 0 : 3, right: i == levels.length - 1 ? 0 : 3),
+              child: Semantics(
+                button: true,
+                selected: v == selected,
+                inMutuallyExclusiveGroup: true,
+                child: Material(
+                  color: v == selected ? t.action : t.card,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(Radii.sm + 4),
+                    side: BorderSide(color: v == selected ? t.action : t.line, width: 1.2),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => onSelected(v),
+                    child: SizedBox(
+                      height: 68,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 18,
+                            height: 24,
+                            child: CustomPaint(
+                              painter: _DropPainter(
+                                fill: const [0.0, .22, .45, .7, 1.0][i],
+                                none: i == 0,
+                                color: v == selected ? (t.dark ? Palette.period : Palette.periodNight) : t.period,
+                                line: v == selected ? t.onAction : t.inkSoft,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              v,
+                              style: context.type.labelSmall?.copyWith(color: v == selected ? t.onAction : t.ink, letterSpacing: 0),
+                            ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _DropPainter extends CustomPainter {
+  final double fill;
+  final bool none;
+  final Color color, line;
+  _DropPainter({required this.fill, required this.none, required this.color, required this.line});
+  @override
+  void paint(Canvas canvas, Size s) {
+    final w = s.width, h = s.height;
+    final drop = Path()
+      ..moveTo(w / 2, 1)
+      ..cubicTo(w * .62, h * .24, w - 1, h * .44, w - 1, h * .64)
+      ..arcToPoint(Offset(1, h * .64), radius: Radius.circular(w / 2 - 1))
+      ..cubicTo(1, h * .44, w * .38, h * .24, w / 2, 1)
+      ..close();
+    if (fill > 0) {
+      canvas.save();
+      canvas.clipPath(drop);
+      canvas.drawRect(Rect.fromLTRB(0, h * (1 - fill * .97), w, h), Paint()..color = color);
+      canvas.restore();
+    }
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round
+      ..color = none ? line : color;
+    canvas.drawPath(drop, stroke);
+    if (none) canvas.drawLine(Offset(1, h - 3), Offset(w - 1, 5), stroke);
+  }
+
+  @override
+  bool shouldRepaint(_DropPainter o) => o.fill != fill || o.color != color || o.line != line;
 }
 
 Widget fieldLabel(BuildContext context, String text) => Padding(
@@ -164,7 +273,7 @@ class _StartPeriodSheetState extends State<StartPeriodSheet> {
         fieldLabel(context, 'When did it start?'),
         Wrap(
           spacing: Space.sm,
-          runSpacing: Space.sm,
+          runSpacing: 0,
           children: [
             for (final d in quick)
               ChoiceChip(label: Text(relDay(d)), selected: date == d, onSelected: (_) => setState(() => date = d)),
@@ -247,7 +356,7 @@ class _EndPeriodSheetState extends State<EndPeriodSheet> {
         fieldLabel(context, 'Last day'),
         Wrap(
           spacing: Space.sm,
-          runSpacing: Space.sm,
+          runSpacing: 0,
           children: [
             for (final d in quick)
               ChoiceChip(label: Text(relDay(d)), selected: date == d, onSelected: (_) => setState(() => date = d)),
@@ -409,7 +518,7 @@ class _CheckInSheetState extends State<CheckInSheet> {
     final extraTags = l.tags.where((t) => !symptomTags.contains(t) && !moodTags.contains(t)).length;
     Widget tags(List<String> values) => Wrap(
       spacing: Space.sm,
-      runSpacing: Space.sm,
+      runSpacing: 0,
       children: [
         for (final t in values)
           FilterChip(
@@ -424,12 +533,7 @@ class _CheckInSheetState extends State<CheckInSheet> {
       subtitle: 'Tap what applies. Everything is optional.',
       content: [
         fieldLabel(context, 'Bleeding'),
-        ChoiceRow<String>(
-          values: const ['None', 'Spotting', 'Light', 'Medium', 'Heavy'],
-          selected: l.flow,
-          label: (v) => v,
-          onSelected: (v) => setState(() => l.flow = v),
-        ),
+        FlowPicker(selected: l.flow, onSelected: (v) => setState(() => l.flow = v)),
         if (bleeding && !inPeriod && !l.periodStart && !isPregnant(scope.settings))
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -501,7 +605,7 @@ class _CheckInSheetState extends State<CheckInSheet> {
             if (mounted) setState(() {});
           },
           icon: const Icon(Icons.tune),
-          label: Text('More details: pain, temperature, custom tags${extraTags > 0 ? ' · $extraTags more' : ''}'),
+          label: Text('More details${extraTags > 0 ? ' · $extraTags more logged' : ': temperature, sleep, your own tags'}'),
         ),
       ],
       action: FilledButton(

@@ -76,7 +76,13 @@ class Palette {
   static const predictedNight = Color(0xFFE88AAE);
   static const fertileNight = Color(0xFFC39BF0); // 8.3:1
   static const fertileSoftNight = Color(0xFF33264A);
-  static const restNight = Color(0xFF3A3036);
+  static const restNight = Color(0xFF51434D); // the ring and bar track, lifted off the card
+
+  /// Graphics-only pair for charts and the ring in dark mode. Chosen with a
+  /// colour-vision check (worst pair ΔE 16.6), because the text tints above
+  /// are too close to each other to tell apart as fills.
+  static const periodVividNight = Color(0xFFE4527F);
+  static const fertileVividNight = Color(0xFF9A7BEA);
   static const plumNight = Color(0xFFD7B4E6);
   static const plumSoftNight = Color(0xFF35263E);
   static const glowPlum = Color(0xFF5A2A4A);
@@ -99,7 +105,7 @@ class Radii {
 }
 
 /// Room the floating navigation needs at the bottom of every tab.
-const navClearance = 104.0;
+const navClearance = 112.0;
 
 /// Motion tokens. Everything collapses to zero when the system asks for
 /// reduced motion.
@@ -125,12 +131,12 @@ class Tone {
   Color get inkSoft => dark ? Palette.nightInkSoft : Palette.inkSoft;
   Color get line => dark ? Palette.nightLine : Palette.line;
   Color get period => dark ? Palette.periodNight : Palette.period;
-  Color get periodVivid => dark ? Palette.periodNight : Palette.periodVivid;
+  Color get periodVivid => dark ? Palette.periodVividNight : Palette.periodVivid;
   Color get onPeriod => dark ? Palette.night : Colors.white;
   Color get periodSoft => dark ? Palette.periodSoftNight : Palette.periodSoft;
   Color get predicted => dark ? Palette.predictedNight : Palette.predicted;
   Color get fertile => dark ? Palette.fertileNight : Palette.fertile;
-  Color get fertileVivid => dark ? Palette.fertileNight : Palette.fertileVivid;
+  Color get fertileVivid => dark ? Palette.fertileVividNight : Palette.fertileVivid;
   Color get fertileSoft => dark ? Palette.fertileSoftNight : Palette.fertileSoft;
   Color get rest => dark ? Palette.restNight : Palette.rest;
   Color get plum => dark ? Palette.plumNight : Palette.plum;
@@ -276,8 +282,9 @@ ThemeData buildTheme(Brightness b) {
       ),
       padding: const EdgeInsets.symmetric(horizontal: Space.sm, vertical: Space.sm),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.pill)),
-      showCheckmark: true,
-      checkmarkColor: t.onAction,
+      // Selection is a black fill with white text. A tick would widen the chip
+      // and make the whole row jump on every tap.
+      showCheckmark: false,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -472,6 +479,154 @@ class Panel extends StatelessWidget {
   }
 }
 
+/// Rows that belong together, on one card with hairlines between them.
+class PanelGroup extends StatelessWidget {
+  final List<Widget> children;
+  const PanelGroup({super.key, required this.children});
+  @override
+  Widget build(BuildContext context) => Panel(
+    padding: const EdgeInsets.symmetric(vertical: Space.xs),
+    child: ListTileTheme.merge(
+      contentPadding: const EdgeInsets.symmetric(horizontal: Space.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const Divider(indent: Space.lg, endIndent: Space.lg),
+            children[i],
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// The frame every pushed page shares: the gradient canvas, a back button and
+/// a large title that scrolls with the content.
+class PageFrame extends StatelessWidget {
+  final String title;
+  final String? intro;
+  final List<Widget> children;
+
+  /// Stays in view below the scrolling content.
+  final Widget? footer;
+  const PageFrame({super.key, required this.title, this.intro, required this.children, this.footer});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Atmosphere(
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Padding(padding: EdgeInsets.fromLTRB(Space.sm, Space.xs, Space.sm, 0), child: BackButton()),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(Space.lg + 4, Space.sm, Space.lg + 4, Space.xxl),
+                children: [
+                  Semantics(header: true, child: Text(title, style: context.type.headlineLarge)),
+                  if (intro != null) ...[
+                    const SizedBox(height: Space.sm),
+                    Text(intro!, style: context.type.bodyLarge?.copyWith(color: context.tone.inkSoft)),
+                  ],
+                  const SizedBox(height: Space.lg),
+                  ...children,
+                ],
+              ),
+            ),
+            if (footer != null) Padding(padding: const EdgeInsets.fromLTRB(Space.lg + 4, Space.sm, Space.lg + 4, Space.lg), child: footer),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// A titled card on a pushed page.
+class PageSection extends StatelessWidget {
+  final String title;
+  final String? intro;
+  final List<Widget> children;
+  const PageSection({super.key, required this.title, this.intro, required this.children});
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.lg),
+    child: Panel(
+      padding: const EdgeInsets.all(Space.lg + 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(header: true, child: Text(title, style: context.type.titleLarge)),
+          if (intro != null) ...[
+            const SizedBox(height: Space.xs),
+            Text(intro!, style: context.type.bodyMedium?.copyWith(color: context.tone.inkSoft)),
+          ],
+          const SizedBox(height: Space.md),
+          ...children,
+        ],
+      ),
+    ),
+  );
+}
+
+/// A short message inside a page: neutral, success or problem. The icon and
+/// words carry the meaning, not the colour alone.
+enum NoticeKind { info, success, problem }
+
+class Notice extends StatelessWidget {
+  final String text;
+  final NoticeKind kind;
+  const Notice(this.text, {super.key, this.kind = NoticeKind.info});
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tone;
+    final (icon, fill) = switch (kind) {
+      NoticeKind.info => (Icons.info_outline, t.raised),
+      NoticeKind.success => (Icons.check_circle_outline, t.tiles[3]),
+      NoticeKind.problem => (Icons.error_outline, t.periodSoft),
+    };
+    return Semantics(
+      liveRegion: kind != NoticeKind.info,
+      child: Container(
+        padding: const EdgeInsets.all(Space.md + 2),
+        decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(Radii.md)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 20, color: t.ink),
+            const SizedBox(width: Space.md),
+            Expanded(child: Text(text, style: context.type.bodyMedium)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Weeks start on the same day everywhere (week strip, Calendar, Add past
+/// periods and the system date picker, which all read this one setting).
+int blanksBefore(BuildContext context, DateTime firstOfMonth) =>
+    (firstOfMonth.weekday - MaterialLocalizations.of(context).firstDayOfWeekIndex + 7) % 7;
+
+/// The one-letter weekday header, starting on the first day of the week.
+class WeekdayRow extends StatelessWidget {
+  const WeekdayRow({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final l = MaterialLocalizations.of(context);
+    return ExcludeSemantics(
+      child: Row(
+        children: [
+          for (var i = 0; i < 7; i++)
+            Expanded(child: Center(child: Text(l.narrowWeekdays[(l.firstDayOfWeekIndex + i) % 7], style: context.type.labelSmall))),
+        ],
+      ),
+    );
+  }
+}
+
 /// Section label: a quiet, sentence-case heading.
 class SectionLabel extends StatelessWidget {
   final String text;
@@ -552,21 +707,24 @@ class IconBadge extends StatelessWidget {
 class LegendDot extends StatelessWidget {
   final Color color;
   final String label;
+
+  /// Estimates: two separate blocks, like the ring they explain.
   final bool hollow;
   const LegendDot({super.key, required this.color, required this.label, this.hollow = false});
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: hollow ? color.withValues(alpha: .25) : color,
-          border: hollow ? Border.all(color: color, width: 1.6) : null,
-        ),
-      ),
+      if (hollow)
+        for (var i = 0; i < 2; i++)
+          Container(
+            width: 6,
+            height: 10,
+            margin: EdgeInsets.only(right: i == 0 ? 2 : 0),
+            decoration: BoxDecoration(color: color.withValues(alpha: .6), borderRadius: BorderRadius.circular(2)),
+          )
+      else
+        Container(width: 14, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
       const SizedBox(width: 6),
       Flexible(child: Text(label, style: context.type.bodySmall?.copyWith(color: context.tone.ink, fontWeight: FontWeight.w500))),
     ],

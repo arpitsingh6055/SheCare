@@ -256,23 +256,28 @@ class _AvelaState extends State<Avela> with WidgetsBindingObserver {
             MaterialPageRoute<void>(builder: (_) => BackupPage(vault: vault, recovery: true, onRecovered: lock)),
           ),
         ),
-        Phase.open => AppScope(
-          logs: logs,
-          settings: settings,
-          vault: vault,
-          refresh: refresh,
-          lock: lock,
-          child: Shell(
-            hasPin: hasPin,
-            onBiometric: (enabled) async {
-              authPrompt = true;
-              try {
-                await vault.enableBiometric(enabled);
-                bio = enabled;
-              } finally {
-                authPrompt = false;
-              }
-            },
+        Phase.open => DayRefresher(
+          // Reminders are planned from the estimate, so re-plan them too.
+          onNewDay: () => unawaited(refresh()),
+          builder: (context, today) => AppScope(
+            logs: logs,
+            settings: settings,
+            vault: vault,
+            refresh: refresh,
+            lock: lock,
+            child: Shell(
+              today: today,
+              hasPin: hasPin,
+              onBiometric: (enabled) async {
+                authPrompt = true;
+                try {
+                  await vault.enableBiometric(enabled);
+                  bio = enabled;
+                } finally {
+                  authPrompt = false;
+                }
+              },
+            ),
           ),
         ),
       },
@@ -286,7 +291,10 @@ class _AvelaState extends State<Avela> with WidgetsBindingObserver {
 class Shell extends StatefulWidget {
   final bool hasPin;
   final Future<void> Function(bool) onBiometric;
-  const Shell({super.key, required this.hasPin, required this.onBiometric});
+
+  /// A new value (the next day) resets Calendar to the current month and day.
+  final DateTime? today;
+  const Shell({super.key, required this.hasPin, required this.onBiometric, this.today});
   @override
   State<Shell> createState() => _ShellState();
 }
@@ -313,22 +321,42 @@ class _ShellState extends State<Shell> {
                 child: IndexedStack(
                   index: tab,
                   children: [
-                    TodayView(onOpenSettings: () => go(3), onOpenCalendar: () => go(1)),
-                    const CalendarView(),
+                    TodayView(onOpenCalendar: () => go(1)),
+                    CalendarView(key: ValueKey(widget.today)),
                     const InsightsView(),
                     SettingsPage(scope: scope, onBiometric: widget.onBiometric, embedded: true),
                   ],
                 ),
               ),
             ),
+            // Content fades out before it reaches the navigation, so text never
+            // shows around or through it.
             Positioned(
               left: 0,
               right: 0,
               bottom: 0,
+              height: navClearance + MediaQuery.paddingOf(context).bottom,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0, .45, 1],
+                      colors: [context.tone.bg.withValues(alpha: 0), context.tone.bg.withValues(alpha: .92), context.tone.bg],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: Space.lg,
+              right: Space.lg,
+              bottom: 0,
               child: SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: Space.lg),
+                  padding: const EdgeInsets.only(bottom: Space.md),
                   child: FloatingNav(index: tab, onSelect: go),
                 ),
               ),
@@ -340,9 +368,8 @@ class _ShellState extends State<Shell> {
   }
 }
 
-/// The floating navigation: four 52 dp circles, white with a hairline and a
-/// soft shadow; the active one is solid black with a white icon. Each has a
-/// 56 dp touch target, a tooltip and a selected state for TalkBack.
+/// The floating navigation: one solid bar with an icon and a word for each
+/// destination. The current one is a filled black pill.
 class FloatingNav extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelect;
@@ -352,31 +379,36 @@ class FloatingNav extends StatelessWidget {
     (Icons.water_drop, Icons.water_drop_outlined, 'Today'),
     (Icons.calendar_month, Icons.calendar_month_outlined, 'Calendar'),
     (Icons.auto_graph, Icons.auto_graph_outlined, 'Insights'),
-    (Icons.tune, Icons.tune, 'Settings'),
+    (Icons.settings, Icons.settings_outlined, 'Settings'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final t = context.tone;
     return Center(
-      child: DecoratedBox(
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 420),
+        padding: const EdgeInsets.all(5),
         decoration: BoxDecoration(
-          color: t.dark ? Palette.nightCard.withValues(alpha: .92) : Colors.white.withValues(alpha: .72),
+          color: t.card,
           borderRadius: BorderRadius.circular(Radii.pill),
-          border: Border.all(color: t.line.withValues(alpha: .8)),
-          boxShadow: t.shadow,
+          border: Border.all(color: t.line),
+          boxShadow: t.softShadow,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(4),
+        // Material keeps navigation labels small so four still fit; the full
+        // name is in the tooltip and the screen-reader label.
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.2,
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
               for (var i = 0; i < items.length; i++)
-                _NavButton(
-                  icon: i == index ? items[i].$1 : items[i].$2,
-                  label: items[i].$3,
-                  selected: i == index,
-                  onTap: () => onSelect(i),
+                Expanded(
+                  child: _NavButton(
+                    icon: i == index ? items[i].$1 : items[i].$2,
+                    label: items[i].$3,
+                    selected: i == index,
+                    onTap: () => onSelect(i),
+                  ),
                 ),
             ],
           ),
@@ -395,37 +427,33 @@ class _NavButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = context.tone;
+    final color = selected ? t.onAction : t.ink;
     return Semantics(
       selected: selected,
       button: true,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
       child: Tooltip(
         message: label,
         excludeFromSemantics: true,
-        child: InkResponse(
-          onTap: onTap,
-          radius: 30,
-          child: SizedBox.square(
-            dimension: 58,
-            child: Center(
-              child: AnimatedScale(
-                scale: selected ? 1 : .94,
-                duration: Motion.of(context, Motion.medium),
-                curve: Motion.spring,
-                child: AnimatedContainer(
-                duration: Motion.of(context, Motion.medium),
-                curve: Motion.enter,
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: selected ? t.action : t.card,
-                  border: Border.all(color: selected ? t.action : t.line),
-                  boxShadow: selected ? t.softShadow : const [],
-                ),
-                child: Icon(icon, size: 23, color: selected ? t.onAction : t.ink),
-                ),
+        child: AnimatedContainer(
+          duration: Motion.of(context, Motion.medium),
+          curve: Motion.enter,
+          height: 58,
+          decoration: BoxDecoration(color: selected ? t.action : t.card, borderRadius: BorderRadius.circular(Radii.pill)),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(Radii.pill),
+              onTap: onTap,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 22, color: color),
+                  const SizedBox(height: 3),
+                  Text(label, maxLines: 1, style: context.type.labelSmall?.copyWith(color: color, fontSize: 11.5, height: 1.1, letterSpacing: 0)),
+                ],
               ),
             ),
           ),
@@ -536,8 +564,12 @@ class _SettingsPageState extends State<SettingsPage> {
       leading: Icon(icon),
       title: Text(title),
       subtitle: sub == null ? null : Text(sub),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: Icon(Icons.chevron_right, color: context.tone.inkSoft),
       onTap: onTap,
+    );
+    Widget group(List<Widget> rows) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Space.lg + 4),
+      child: PanelGroup(children: rows),
     );
     Widget toggle(String title, String? sub, bool value, ValueChanged<bool> onChanged, {IconData? icon}) => SwitchListTile(
       secondary: icon == null ? null : Icon(icon),
@@ -555,6 +587,7 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Semantics(header: true, child: Text('Settings', style: context.type.headlineLarge)),
             ),
           const SectionLabel('Privacy & lock'),
+          group([
           toggle(
             'App lock',
             hasPin == true ? 'PIN required to open. Locks when you leave the app.' : 'Optional, off. Records are still encrypted on this phone.',
@@ -606,7 +639,7 @@ class _SettingsPageState extends State<SettingsPage> {
               }
             }),
           ],
-          toggle('Hide content in app switcher and screenshots', null, s['screenshots'] != false, icon: Icons.visibility_off_outlined, (v) async {
+          toggle('Block screenshots', 'Also hides SheCare in the app switcher', s['screenshots'] != false, icon: Icons.visibility_off_outlined, (v) async {
             try {
               await platform.invokeMethod<void>('secure', v);
             } on MissingPluginException {
@@ -628,16 +661,18 @@ class _SettingsPageState extends State<SettingsPage> {
               await scope.setSetting('disguise', v);
             },
           ),
+          ]),
           const SectionLabel('Reminders'),
-          toggle('Before your period', 'Two days before the estimated window', r.period, (v) => setReminders(r.copyWith(period: v))),
+          group([
+          toggle('Before your period', 'Two days before the estimated window', r.period, (v) => setReminders(r.copyWith(period: v)), icon: Icons.water_drop_outlined),
           if (scope.showFertility)
-            toggle('Fertile window', 'When the estimated window begins', r.fertile, (v) => setReminders(r.copyWith(fertile: v))),
-          toggle('Late period', 'If nothing is logged 3 days after the window', r.late, (v) => setReminders(r.copyWith(late: v))),
-          toggle('Daily check-in', null, r.daily, (v) => setReminders(r.copyWith(daily: v))),
+            toggle('Fertile window', 'When the estimated window begins', r.fertile, (v) => setReminders(r.copyWith(fertile: v)), icon: Icons.spa_outlined),
+          toggle('Late period', 'If nothing is logged 3 days after the window', r.late, (v) => setReminders(r.copyWith(late: v)), icon: Icons.hourglass_empty),
+          toggle('Daily check-in', null, r.daily, (v) => setReminders(r.copyWith(daily: v)), icon: Icons.edit_note),
           ListTile(
+            leading: const Icon(Icons.schedule),
             title: const Text('Reminder time'),
-            subtitle: Text(t.format(context)),
-            trailing: const Icon(Icons.schedule),
+            trailing: Text(t.format(context), style: context.type.titleMedium),
             onTap: () async {
               final picked = await showTimePicker(context: context, initialTime: t);
               if (picked != null) await setReminders(r.copyWith(hour: picked.hour, minute: picked.minute));
@@ -650,9 +685,12 @@ class _SettingsPageState extends State<SettingsPage> {
                 : 'Off: every reminder just says "A gentle reminder".',
             r.detailed,
             (v) => setReminders(r.copyWith(detailed: v)),
+            icon: Icons.notifications_none,
           ),
+          ]),
           const SectionLabel('Estimates'),
-          toggle('Show estimated fertile days', 'Calendar estimate, not contraception', scope.showFertility, (v) => scope.setSetting('fertility', v)),
+          group([
+          toggle('Show estimated fertile days', 'Calendar estimate, not contraception', scope.showFertility, (v) => scope.setSetting('fertility', v), icon: Icons.spa_outlined),
           link(
             Icons.cake_outlined,
             'Age range (optional)',
@@ -661,13 +699,15 @@ class _SettingsPageState extends State<SettingsPage> {
                 : '${s['ageRange']} · used only for the cycle health check',
             () => pickAgeRange(context, scope),
           ),
-          link(Icons.tune, 'Life situation & symptom templates',
+          link(Icons.tune, 'Life situation & templates',
               regularForecastAllowed(s) ? null : 'Estimates paused: ${s['context']}', () async {
             await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ModesPage(vault: scope.vault)));
             await scope.refresh();
           }),
           link(Icons.help_outline, 'How estimates work', null, () => openSheet<void>(context, const EstimateExplainer())),
+          ]),
           const SectionLabel('Your data'),
+          group([
           link(Icons.shield_outlined, 'Encrypted backup & restore', 'A file only you can open, with your recovery key', () async {
             await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BackupPage(vault: scope.vault)));
             await scope.refresh();
@@ -706,10 +746,12 @@ class _SettingsPageState extends State<SettingsPage> {
               scope.lock();
             },
           ),
+          ]),
           const SectionLabel('Appearance'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.xl),
             child: SegmentedButton<String>(
+              showSelectedIcon: false,
               segments: const [
                 ButtonSegment(value: 'system', label: Text('Auto')),
                 ButtonSegment(value: 'light', label: Text('Light')),
@@ -721,18 +763,18 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           const SectionLabel('About'),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.xl),
+            padding: const EdgeInsets.fromLTRB(Space.xl, 0, Space.xl, Space.md),
             child: Text(
               'SheCare keeps everything on this phone. It has no account, no internet permission in release builds, no analytics and no ads.\n\n'
               'Period, ovulation and fertile-window dates are calendar estimates for information only. They can\'t confirm ovulation, aren\'t a method of contraception and aren\'t a medical diagnosis or treatment. Talk to a doctor about anything that worries you.',
               style: context.type.bodySmall,
             ),
           ),
-          link(Icons.article_outlined, 'Open-source licences', 'Fonts, illustrations and libraries SheCare uses',
+          group([link(Icons.article_outlined, 'Open-source licences', 'Fonts, illustrations and libraries SheCare uses',
               () => showLicensePage(context: context, applicationName: 'SheCare', applicationIcon: const Padding(
                     padding: EdgeInsets.all(Space.md),
                     child: BrandMark(size: 56),
-                  ))),
+                  )))]),
           if (hasPin == true)
             Padding(
               padding: const EdgeInsets.fromLTRB(Space.xl, Space.lg, Space.xl, 0),
